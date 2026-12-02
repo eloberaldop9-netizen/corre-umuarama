@@ -43,7 +43,7 @@ const FontFace: React.FC = () => (
 
 const TITLE_START = 2;
 const TITLE_FADE_IN = 12;
-const TITLE_HOLD_END = 110;
+const TITLE_HOLD_END = 220;
 const TITLE_FADE_OUT = 18;
 
 const NAME_START = 20;
@@ -152,7 +152,7 @@ const NameCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
       style={{
         position: 'absolute',
         left: 0,
-        top: 1220,
+        top: 1480,
         opacity,
         transform: `translateX(${translateX}px) scaleX(${scaleX})`,
         transformOrigin: 'left center',
