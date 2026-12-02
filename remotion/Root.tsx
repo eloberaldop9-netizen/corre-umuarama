@@ -11,6 +11,7 @@ import { GoshenNaCozinhaIntro, DURATION as GOSHEN_DURATION, FPS as GOSHEN_FPS, W
 import { QueijosDaTerraBrandIntro, DURATION as QDT_DURATION, FPS as QDT_FPS, WIDTH as QDT_WIDTH, HEIGHT as QDT_HEIGHT } from './QueijosDaTerraBrandIntro';
 import { UaiTofuQueijosColab, DURATION as COLAB_DURATION, FPS as COLAB_FPS, WIDTH as COLAB_WIDTH, HEIGHT as COLAB_HEIGHT } from './UaiTofuQueijosColab';
 import { MarinaDiasEdit, DURATION as MARINA_DURATION, FPS as MARINA_FPS, WIDTH as MARINA_WIDTH, HEIGHT as MARINA_HEIGHT } from './MarinaDiasEdit';
+import { MarinaDiasCapa, DURATION as CAPA_DURATION, FPS as CAPA_FPS, WIDTH as CAPA_WIDTH, HEIGHT as CAPA_HEIGHT } from './MarinaDiasCapa';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -94,6 +95,14 @@ export const RemotionRoot: React.FC = () => {
         fps={MARINA_FPS}
         width={MARINA_WIDTH}
         height={MARINA_HEIGHT}
+      />
+      <Composition
+        id="MarinaDiasCapa"
+        component={MarinaDiasCapa}
+        durationInFrames={CAPA_DURATION}
+        fps={CAPA_FPS}
+        width={CAPA_WIDTH}
+        height={CAPA_HEIGHT}
       />
       <Composition
         id="UaiCienciaIntro"
