@@ -96,7 +96,6 @@ const OpenCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
           padding: '0 80px',
         }}
       >
-        <div style={{ width: 58, height: 6, borderRadius: 3, background: YELLOW, marginBottom: 24 }} />
         <div
           style={{
             maxWidth: 900,
@@ -110,7 +109,8 @@ const OpenCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
             textShadow: '0 2px 12px rgba(0,0,0,0.5)',
           }}
         >
-          Com o que combina{' '}seu <span style={{ color: YELLOW }}>UAI Tofu</span>?
+          Com o que combina seu{' '}
+          <span style={{ color: YELLOW, whiteSpace: 'nowrap' }}>UAI{' '}Tofu</span>?
         </div>
       </div>
     </>
@@ -154,15 +154,14 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
           padding: '0 90px',
         }}
       >
-        <div style={{ width: 58, height: 6, borderRadius: 3, background: YELLOW, marginBottom: 22 }} />
         <div
           style={{
-            maxWidth: 880,
+            maxWidth: 950,
             textAlign: 'center',
             fontFamily,
             fontWeight: 900,
-            fontSize: 48,
-            lineHeight: 1.22,
+            fontSize: 62,
+            lineHeight: 1.2,
             color: CREAM,
             textShadow: '0 2px 10px rgba(0,0,0,0.5)',
           }}
@@ -171,12 +170,12 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
         </div>
         <div
           style={{
-            marginTop: 14,
-            maxWidth: 800,
+            marginTop: 16,
+            maxWidth: 880,
             textAlign: 'center',
             fontFamily,
             fontWeight: 700,
-            fontSize: 30,
+            fontSize: 38,
             lineHeight: 1.3,
             color: YELLOW,
             textShadow: '0 2px 8px rgba(0,0,0,0.5)',
