@@ -16,7 +16,7 @@ export const DURATION = 360;
 // Verde de croma puro — propositalmente NÃO é o verde da marca (que é
 // escuro/dessaturado e não chaveia bem). Mantenha liso, sem gradiente
 // nem ruído, pra remover certinho no chroma key.
-const CHROMA_GREEN = '#00FF00';
+const CHROMA_GREEN = '#00B140';
 const ACCENT = '#FFD23F';
 const CREAM = '#FFFDF6';
 const RED = '#CC2419';
@@ -98,16 +98,19 @@ const LogoSeal: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 };
 
 // Palavras com stagger — cada uma com seu próprio spring, não é só um
-// fade da frase inteira.
-const WORDS: { text: string; color: string }[] = [
-  { text: 'Mais', color: CREAM },
-  { text: 'receitas', color: CREAM },
-  { text: 'no', color: CREAM },
-  { text: 'nosso', color: CREAM },
-  { text: 'site,', color: CREAM },
-  { text: 'procê', color: ACCENT },
-  { text: 'cozinhar!', color: ACCENT },
+// fade da frase inteira. Agrupadas em "unidades" que nunca podem quebrar
+// linha entre si (ex: "procê cozinhar!" sempre junto), igual ao ajuste
+// já feito pro "UAI Tofu" no outro vídeo.
+const LINE_GROUPS: { words: string[]; color: string }[] = [
+  { words: ['Mais'], color: CREAM },
+  { words: ['receitas'], color: CREAM },
+  { words: ['no'], color: CREAM },
+  { words: ['nosso'], color: CREAM },
+  { words: ['site,'], color: CREAM },
+  { words: ['procê', 'cozinhar!'], color: ACCENT },
 ];
+
+const WORD_FONT_SIZE = 72;
 
 const Word: React.FC<{ frame: number; fps: number; start: number; text: string; color: string }> = ({
   frame,
@@ -129,8 +132,8 @@ const Word: React.FC<{ frame: number; fps: number; start: number; text: string; 
         transform: `translateY(${translateY}px) scale(${scale})`,
         fontFamily,
         fontWeight: 900,
-        fontSize: 56,
-        lineHeight: 1.3,
+        fontSize: WORD_FONT_SIZE,
+        lineHeight: 1.28,
         color,
       }}
     >
@@ -139,28 +142,45 @@ const Word: React.FC<{ frame: number; fps: number; start: number; text: string; 
   );
 };
 
-const Headline: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => (
-  <div
-    style={{
-      position: 'absolute',
-      top: 640,
-      left: 0,
-      right: 0,
-      display: 'flex',
-      flexWrap: 'wrap',
-      justifyContent: 'center',
-      alignItems: 'baseline',
-      columnGap: 18,
-      rowGap: 4,
-      padding: '0 84px',
-      textAlign: 'center',
-    }}
-  >
-    {WORDS.map((w, i) => (
-      <Word key={i} frame={frame} fps={fps} start={HEADLINE_START + i * WORD_STAGGER} text={w.text} color={w.color} />
-    ))}
-  </div>
-);
+const Headline: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+  let wordIndex = 0;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 630,
+        left: 0,
+        right: 0,
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        alignItems: 'baseline',
+        columnGap: 22,
+        rowGap: 6,
+        padding: '0 64px',
+        textAlign: 'center',
+      }}
+    >
+      {LINE_GROUPS.map((group, gi) => (
+        <span key={gi} style={{ display: 'inline-flex', whiteSpace: 'nowrap', columnGap: 22 }}>
+          {group.words.map((w, wi) => {
+            const i = wordIndex++;
+            return (
+              <Word
+                key={wi}
+                frame={frame}
+                fps={fps}
+                start={HEADLINE_START + i * WORD_STAGGER}
+                text={w}
+                color={group.color}
+              />
+            );
+          })}
+        </span>
+      ))}
+    </div>
+  );
+};
 
 const CURSOR_PATH = 'M3 2 L3 16 L7 13 L9.2 19 L11.3 18.2 L9.1 12.3 L15 12.3 Z';
 
