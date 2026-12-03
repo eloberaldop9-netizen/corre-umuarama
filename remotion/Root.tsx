@@ -13,6 +13,7 @@ import { UaiTofuQueijosColab, DURATION as COLAB_DURATION, FPS as COLAB_FPS, WIDT
 import { MarinaDiasEdit, DURATION as MARINA_DURATION, FPS as MARINA_FPS, WIDTH as MARINA_WIDTH, HEIGHT as MARINA_HEIGHT } from './MarinaDiasEdit';
 import { MarinaDiasCapa, DURATION as CAPA_DURATION, FPS as CAPA_FPS, WIDTH as CAPA_WIDTH, HEIGHT as CAPA_HEIGHT } from './MarinaDiasCapa';
 import { UaiTofuCombinaCom, DURATION as COMBINA_DURATION, FPS as COMBINA_FPS, WIDTH as COMBINA_WIDTH, HEIGHT as COMBINA_HEIGHT } from './UaiTofuCombinaCom';
+import { UaiTofuReceitasOutro, DURATION as OUTRO_DURATION, FPS as OUTRO_FPS, WIDTH as OUTRO_WIDTH, HEIGHT as OUTRO_HEIGHT } from './UaiTofuReceitasOutro';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -112,6 +113,14 @@ export const RemotionRoot: React.FC = () => {
         fps={COMBINA_FPS}
         width={COMBINA_WIDTH}
         height={COMBINA_HEIGHT}
+      />
+      <Composition
+        id="UaiTofuReceitasOutro"
+        component={UaiTofuReceitasOutro}
+        durationInFrames={OUTRO_DURATION}
+        fps={OUTRO_FPS}
+        width={OUTRO_WIDTH}
+        height={OUTRO_HEIGHT}
       />
       <Composition
         id="UaiCienciaIntro"
