@@ -142,7 +142,7 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
       <div
         style={{
           position: 'absolute',
-          bottom: 150,
+          bottom: 290,
           left: 0,
           right: 0,
           opacity,
@@ -175,7 +175,7 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
             textAlign: 'center',
             fontFamily,
             fontWeight: 700,
-            fontSize: 38,
+            fontSize: 44,
             lineHeight: 1.3,
             color: YELLOW,
             textShadow: '0 2px 8px rgba(0,0,0,0.5)',
