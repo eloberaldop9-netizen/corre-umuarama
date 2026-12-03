@@ -1,17 +1,22 @@
 import React from 'react';
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 
-// Vinheta de fechamento "Mais receitas no nosso site" — pra usar depois
-// dos vídeos de receita. Fundo verde-escuro igual ao já usado no vídeo
-// do Dashboard (BG_DEEP), com o selo da logo, a chamada, e um mockup de
-// navegador com o cursor clicando na lupa da barra de endereço, como
-// pedido. Composição independente (não depende de nenhum vídeo real).
+// Overlay "Mais receitas no nosso site" — pra sobrepor em cima da imagem/
+// vídeo da receita num editor (CapCut, Premiere etc.) via chroma key: o
+// fundo é um verde puro de croma (não a cor da marca), liso e sem
+// textura/sombra, pra remover limpo. Selo da logo, chamada em kinetic
+// typography (palavra por palavra) e um mockup de navegador com o
+// cursor clicando na lupa da barra de endereço. Composição independente
+// (não depende de nenhum vídeo real).
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
 export const FPS = 60;
-export const DURATION = 300;
+export const DURATION = 360;
 
-const BG_DEEP = '#183D24';
+// Verde de croma puro — propositalmente NÃO é o verde da marca (que é
+// escuro/dessaturado e não chaveia bem). Mantenha liso, sem gradiente
+// nem ruído, pra remover certinho no chroma key.
+const CHROMA_GREEN = '#00FF00';
 const ACCENT = '#FFD23F';
 const CREAM = '#FFFDF6';
 const RED = '#CC2419';
@@ -38,31 +43,20 @@ const FontFace: React.FC = () => (
   `}</style>
 );
 
-// Ruído procedural sutil, mesma técnica do vídeo do Dashboard — só pra
-// quebrar o verde liso, não é um asset.
-const NoiseOverlay: React.FC = () => (
-  <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.045 }}>
-    <filter id="noiseFilter">
-      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0" />
-    </filter>
-    <rect width="100%" height="100%" filter="url(#noiseFilter)" />
-  </svg>
-);
-
 const CENTER_X = WIDTH / 2;
 const LOGO_CY = 430;
 const LOGO_D = 340;
 const LOGO_RATIO = 1264 / 1549;
 
 const LOGO_START = 5;
-const HEADLINE_START = 38;
-const BROWSER_START = 62;
-const CURSOR_START = 98;
-const CURSOR_MOVE_END = 134;
-const CLICK_FRAME = 134;
-const LOAD_START = 142;
-const IDLE_START = 185;
+const HEADLINE_START = 40;
+const WORD_STAGGER = 6;
+const BROWSER_START = 115;
+const CURSOR_START = 150;
+const CURSOR_MOVE_END = 185;
+const CLICK_FRAME = 185;
+const LOAD_START = 193;
+const IDLE_START = 235;
 
 const LogoSeal: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
   const s = spring({ frame: Math.max(0, frame - LOGO_START), fps, config: { damping: 12, mass: 0.85, stiffness: 120 } });
@@ -79,18 +73,6 @@ const LogoSeal: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
       <div
         style={{
           position: 'absolute',
-          left: CENTER_X - d * 0.34,
-          top: LOGO_CY + d / 2 - 14,
-          width: d * 0.68,
-          height: d * 0.1,
-          opacity: opacity * 0.5,
-          background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 72%)',
-          filter: 'blur(14px)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
           left: CENTER_X - d / 2,
           top: LOGO_CY - d / 2,
           width: d,
@@ -98,7 +80,6 @@ const LogoSeal: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
           borderRadius: '50%',
           background: CREAM,
           opacity,
-          boxShadow: '0 16px 36px rgba(0,0,0,0.3)',
         }}
       />
       <Img
@@ -116,36 +97,70 @@ const LogoSeal: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
   );
 };
 
-const Headline: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
-  const s = spring({ frame: Math.max(0, frame - HEADLINE_START), fps, config: { damping: 15, mass: 0.8, stiffness: 140 } });
-  const translateY = interpolate(s, [0, 1], [30, 0] as number[]);
-  const opacity = interpolate(frame, [HEADLINE_START, HEADLINE_START + 16], [0, 1] as number[], clampCfg);
+// Palavras com stagger — cada uma com seu próprio spring, não é só um
+// fade da frase inteira.
+const WORDS: { text: string; color: string }[] = [
+  { text: 'Mais', color: CREAM },
+  { text: 'receitas', color: CREAM },
+  { text: 'no', color: CREAM },
+  { text: 'nosso', color: CREAM },
+  { text: 'site,', color: CREAM },
+  { text: 'procê', color: ACCENT },
+  { text: 'cozinhar!', color: ACCENT },
+];
+
+const Word: React.FC<{ frame: number; fps: number; start: number; text: string; color: string }> = ({
+  frame,
+  fps,
+  start,
+  text,
+  color,
+}) => {
+  const s = spring({ frame: Math.max(0, frame - start), fps, config: { damping: 13, mass: 0.7, stiffness: 180 } });
+  const scale = interpolate(s, [0, 1], [0.55, 1] as number[]);
+  const translateY = interpolate(s, [0, 1], [26, 0] as number[]);
+  const opacity = interpolate(frame, [start, start + 10], [0, 1] as number[], clampCfg);
 
   return (
-    <div
+    <span
       style={{
-        position: 'absolute',
-        top: 660,
-        left: 0,
-        right: 0,
+        display: 'inline-block',
         opacity,
-        transform: `translateY(${translateY}px)`,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '0 90px',
-        textAlign: 'center',
+        transform: `translateY(${translateY}px) scale(${scale})`,
+        fontFamily,
+        fontWeight: 900,
+        fontSize: 56,
+        lineHeight: 1.3,
+        color,
       }}
     >
-      <div style={{ fontFamily, fontWeight: 700, fontSize: 40, lineHeight: 1.3, color: CREAM }}>
-        Mais receitas no nosso site,
-      </div>
-      <div style={{ fontFamily, fontWeight: 900, fontSize: 48, lineHeight: 1.25, color: ACCENT, marginTop: 4 }}>
-        procê cozinhar!
-      </div>
-    </div>
+      {text}
+    </span>
   );
 };
+
+const Headline: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => (
+  <div
+    style={{
+      position: 'absolute',
+      top: 640,
+      left: 0,
+      right: 0,
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      alignItems: 'baseline',
+      columnGap: 18,
+      rowGap: 4,
+      padding: '0 84px',
+      textAlign: 'center',
+    }}
+  >
+    {WORDS.map((w, i) => (
+      <Word key={i} frame={frame} fps={fps} start={HEADLINE_START + i * WORD_STAGGER} text={w.text} color={w.color} />
+    ))}
+  </div>
+);
 
 const CURSOR_PATH = 'M3 2 L3 16 L7 13 L9.2 19 L11.3 18.2 L9.1 12.3 L15 12.3 Z';
 
@@ -213,9 +228,9 @@ const BrowserMock: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) =
         style={{
           position: 'absolute',
           inset: 0,
-          borderRadius: 20,
+          borderRadius: 24,
           background: '#F4F2EC',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+          border: '3px solid rgba(0,0,0,0.12)',
           overflow: 'hidden',
         }}
       >
@@ -297,9 +312,8 @@ export const UaiTofuReceitasOutro: React.FC = () => {
   const { fps } = useVideoConfig();
 
   return (
-    <AbsoluteFill style={{ backgroundColor: BG_DEEP }}>
+    <AbsoluteFill style={{ backgroundColor: CHROMA_GREEN }}>
       <FontFace />
-      <NoiseOverlay />
       <LogoSeal frame={frame} fps={fps} />
       <Headline frame={frame} fps={fps} />
       <BrowserMock frame={frame} fps={fps} />
