@@ -142,7 +142,7 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
       <div
         style={{
           position: 'absolute',
-          bottom: 290,
+          bottom: 210,
           left: 0,
           right: 0,
           opacity,
