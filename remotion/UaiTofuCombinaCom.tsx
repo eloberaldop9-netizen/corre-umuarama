@@ -181,7 +181,8 @@ const CloseCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
             textShadow: '0 2px 8px rgba(0,0,0,0.5)',
           }}
         >
-          Experimente do seu jeitinho e conta pra gente!
+          Experimente do seu jeitinho
+          <br />e conta pra gente!
         </div>
       </div>
     </>
