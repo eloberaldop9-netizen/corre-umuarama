@@ -10,14 +10,15 @@ export const HEIGHT = 1920;
 export const FPS = 60;
 export const DURATION = 600;
 
-// Cores exatas do manual de marca (página "Paleta de Cores").
+// Cores exatas do manual de marca (página "Paleta de Cores"). O marrom
+// (#996D3C) foi removido do ciclo — contra as fotos de produto (caixa e
+// tofu também em tons quentes/terrosos) o contraste ficava fraco.
 const RED = '#CC2419';
 const GOLD = '#FABF2B';
 const GREEN = '#3B4D35';
-const TAN = '#996D3C';
 const CREAM = '#FFFDF6';
 
-const PALETTE = [RED, GOLD, GREEN, TAN];
+const PALETTE = [RED, GOLD, GREEN];
 
 const clampCfg = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const ci = (
@@ -26,6 +27,15 @@ const ci = (
   output: [number, number],
   easing?: (t: number) => number
 ) => interpolate(frame, range, output as number[], { easing, ...clampCfg });
+
+// Mapeia um valor de spring (0→1, com overshoot quando a config é
+// sub-amortecida) SEM travar o lado direito — é o que deixa o "bounce"
+// realmente visível em vez de ser cortado pelo clamp.
+const bounceMap = (sp: number, output: [number, number]) =>
+  interpolate(sp, [0, 1], output as number[], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'extend',
+  });
 
 const PRODUCTS = [
   'box-frescal.png',
@@ -91,17 +101,20 @@ const Cell: React.FC<{
   // leve respiração de escala na foto visível, pra nunca ficar morto
   const breathe = 1 + Math.sin((frame + cellIdx * 19) * 0.018) * 0.012;
 
-  // entrada: diagonal stagger, scale + blur + fade (checkerboard reveal)
+  // entrada: diagonal stagger, bounce com overshoot (spring sub-amortecida)
+  // + leve chegada de baixo + rotação de assentamento — nunca um scale seco.
   const diag = row + col;
   const entryDelay = GRID_START + diag * 6;
   const entrySp = spring({
     frame: Math.max(0, frame - entryDelay),
     fps,
-    config: { damping: 13, mass: 0.8, stiffness: 120 },
+    config: { damping: 12, mass: 0.75, stiffness: 130 },
   });
-  const entryScale = ci(entrySp, [0, 1], [0.6, 1]);
-  const entryOpacity = ci(frame, [entryDelay, entryDelay + 14], [0, 1]);
-  const entryBlur = ci(frame, [entryDelay, entryDelay + ENTRANCE_DUR * 0.55], [10, 0]);
+  const entryScale = bounceMap(entrySp, [0.45, 1]);
+  const entryY = ci(entrySp, [0, 1], [38, 0]);
+  const entryRotate = bounceMap(entrySp, [(col === 0 ? -1 : 1) * 5, 0]);
+  const entryOpacity = ci(frame, [entryDelay, entryDelay + 12], [0, 1]);
+  const entryBlur = ci(frame, [entryDelay, entryDelay + ENTRANCE_DUR * 0.5], [14, 0]);
 
   // saída: quadrupla (escala + blur + opacity + leve translateY), diagonal reversa
   const maxDiag = (ROWS - 1) + (COLS - 1);
@@ -112,13 +125,37 @@ const Cell: React.FC<{
   const exitOpacity = ci(exitP, [0.3, 1], [1, 0]);
   const exitY = ci(exitP, [0, 1], [0, 30]);
 
-  const renderSlide = (slide: Slide, opacity: number) => (
+  // troca de slide dentro da célula: nunca um crossfade de opacidade puro —
+  // a foto que sai encolhe+desfoca, a que entra assenta de um scale maior
+  // com leve blur, as duas com um toque de deslocamento vertical oposto.
+  const outP = ci(cyclePos, [fadeStart, fadeStart + FADE_WINDOW * 0.75], [0, 1], Easing.in(Easing.cubic));
+  const inP = ci(cyclePos, [fadeStart + FADE_WINDOW * 0.3, CYCLE], [0, 1], Easing.out(Easing.cubic));
+
+  const currentOpacity = 1 - ci(outP, [0.15, 1], [0, 1]);
+  const currentScale = ci(outP, [0, 1], [1, 0.9]);
+  const currentBlur = ci(outP, [0, 1], [0, 10]);
+  const currentY = ci(outP, [0, 1], [0, -14]);
+
+  const nextOpacity = ci(inP, [0, 0.85], [0, 1]);
+  const nextScale = ci(inP, [0, 1], [1.1, 1]);
+  const nextBlur = ci(inP, [0, 0.6], [8, 0]);
+  const nextY = ci(inP, [0, 1], [16, 0]);
+
+  const renderSlide = (
+    slide: Slide,
+    opacity: number,
+    scale: number,
+    blur: number,
+    y: number
+  ) => (
     <div
       style={{
         position: 'absolute',
         inset: 0,
         backgroundColor: slide.color,
         opacity,
+        transform: `scale(${scale}) translateY(${y}px)`,
+        filter: blur > 0.1 ? `blur(${blur}px)` : undefined,
       }}
     >
       <Img
@@ -145,12 +182,12 @@ const Cell: React.FC<{
         height: CELL_H,
         overflow: 'hidden',
         opacity: entryOpacity * exitOpacity,
-        transform: `scale(${entryScale * exitScale}) translateY(${exitY}px)`,
+        transform: `scale(${entryScale * exitScale}) translateY(${entryY + exitY}px) rotate(${entryRotate}deg)`,
         filter: `blur(${entryBlur + exitBlur}px)`,
       }}
     >
-      {renderSlide(current, 1 - fadeProgress)}
-      {fadeProgress > 0 ? renderSlide(next, fadeProgress) : null}
+      {renderSlide(current, currentOpacity, currentScale, currentBlur, currentY)}
+      {fadeProgress > 0 ? renderSlide(next, nextOpacity, nextScale, nextBlur, nextY) : null}
     </div>
   );
 };
@@ -160,10 +197,12 @@ const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
   const sp = spring({
     frame: Math.max(0, frame - LOGO_START),
     fps,
-    config: { damping: 11, mass: 0.9, stiffness: 95 },
+    // sub-amortecida de propósito: overshoot visível (bounce) no pop final,
+    // o "flourish" de badge/ícone do mandamento de entradas.
+    config: { damping: 10, mass: 0.85, stiffness: 105 },
   });
-  const scale = ci(sp, [0, 1], [0, 1]);
-  const rotate = ci(sp, [0, 1], [-8, 0]);
+  const scale = bounceMap(sp, [0, 1]);
+  const rotate = bounceMap(sp, [-10, 0]);
   const opacity = ci(frame, [LOGO_START, LOGO_START + 14], [0, 1]);
   const idle = frame > IDLE_START ? Math.sin((frame - IDLE_START) * 0.03) * 0.015 : 0;
   // depois do pop inicial, a logo continua crescendo lentamente até o
@@ -171,7 +210,7 @@ const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
   const continuedGrowth = ci(frame, [LOGO_START + LOGO_SETTLE, DURATION], [1, 1.28], Easing.inOut(Easing.cubic));
   const finalScale = scale * continuedGrowth + idle;
 
-  const DIAMETER = 860;
+  const DIAMETER = 820;
   const d = DIAMETER * finalScale;
   const logoW = d * 0.6;
   const logoH = logoW * (1264 / 1549);
