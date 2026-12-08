@@ -10,10 +10,11 @@ export const HEIGHT = 1920;
 export const FPS = 60;
 export const DURATION = 600;
 
+// Cores exatas do manual de marca (página "Paleta de Cores").
 const RED = '#CC2419';
-const GOLD = '#FCBD2A';
-const GREEN = '#183D24';
-const TAN = '#E5A871';
+const GOLD = '#FABF2B';
+const GREEN = '#3B4D35';
+const TAN = '#996D3C';
 const CREAM = '#FFFDF6';
 
 const PALETTE = [RED, GOLD, GREEN, TAN];
