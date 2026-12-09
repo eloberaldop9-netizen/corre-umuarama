@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
 
 // Mosaico cinético de produtos UAI Tofu — grade 2x4 em que cada célula
 // cicla de forma independente e assíncrona entre foto de produto + cor de
@@ -28,15 +28,6 @@ const ci = (
   easing?: (t: number) => number
 ) => interpolate(frame, range, output as number[], { easing, ...clampCfg });
 
-// Mapeia um valor de spring (0→1, com overshoot quando a config é
-// sub-amortecida) SEM travar o lado direito — é o que deixa o "bounce"
-// realmente visível em vez de ser cortado pelo clamp.
-const bounceMap = (sp: number, output: [number, number]) =>
-  interpolate(sp, [0, 1], output as number[], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'extend',
-  });
-
 const PRODUCTS = [
   'box-frescal.png',
   'box-defumado.png',
@@ -48,16 +39,15 @@ const PRODUCTS = [
 
 const COLS = 2;
 const ROWS = 4;
-const GAP = 8;
+const GAP = 14;
 const CELL_W = (WIDTH - GAP * (COLS - 1)) / COLS;
 const CELL_H = (HEIGHT - GAP * (ROWS - 1)) / ROWS;
 
 const CYCLE = 150;
 const FADE_WINDOW = 26;
-const SLIDES_PER_CELL = 4;
 
 const GRID_START = 0;
-const ENTRANCE_DUR = 32;
+const ENTRANCE_DUR = 26;
 const EXIT_START = 480;
 const EXIT_DUR = 44;
 const LOGO_START = 535;
@@ -66,10 +56,22 @@ const IDLE_START = 580;
 
 type Slide = { productIdx: number; color: string };
 
+// Cada célula avança pela MESMA volta de 6 produtos, só que começando em
+// um "offset" diferente. Células vizinhas (que dividem uma borda na
+// grade 2x4) sempre recebem offsets diferentes — garantindo que nunca
+// mostrem o mesmo produto ao mesmo tempo, mesmo cicladno de forma
+// assíncrona (ver OFFSETS abaixo, croqui da grade):
+//   row0: 0 1        row1: 3 4        row2: 0 1        row3: 3 4
+const OFFSETS = [0, 1, 3, 4, 0, 1, 3, 4];
+
 const buildCellSlides = (cellIdx: number): Slide[] => {
+  const offset = OFFSETS[cellIdx % OFFSETS.length];
   const slides: Slide[] = [];
-  for (let k = 0; k < SLIDES_PER_CELL; k++) {
-    const productIdx = (cellIdx + k * 2) % PRODUCTS.length;
+  for (let k = 0; k < PRODUCTS.length; k++) {
+    const productIdx = (offset + k) % PRODUCTS.length;
+    // cor usa o cellIdx cru (não o offset de produto) — se usasse o
+    // mesmo offset, colunas inteiras ficariam sempre da mesma cor (0 e 3
+    // caem no mesmo resto mod 3). Assim a grade mistura as 3 cores.
     const color = PALETTE[(cellIdx + k) % PALETTE.length];
     slides.push({ productIdx, color });
   }
@@ -78,13 +80,15 @@ const buildCellSlides = (cellIdx: number): Slide[] => {
 
 const Cell: React.FC<{
   frame: number;
-  fps: number;
   row: number;
   col: number;
   cellIdx: number;
-}> = ({ frame, fps, row, col, cellIdx }) => {
+}> = ({ frame, row, col, cellIdx }) => {
   const slides = buildCellSlides(cellIdx);
-  const phase = (cellIdx * 37) % CYCLE;
+  // jitter pequeno (bem menor que o CYCLE) só pra destravar o corte de
+  // transição entre células — não chega a trocar qual produto está "na
+  // vez", só quando exatamente o crossfade acontece.
+  const phase = (cellIdx * 13) % 36;
   const localFrame = frame + phase;
   const cyclePos = localFrame % CYCLE;
   const idx = Math.floor(localFrame / CYCLE) % slides.length;
@@ -99,22 +103,15 @@ const Cell: React.FC<{
   const next = slides[nextIdx];
 
   // leve respiração de escala na foto visível, pra nunca ficar morto
-  const breathe = 1 + Math.sin((frame + cellIdx * 19) * 0.018) * 0.012;
+  const breathe = 1 + Math.sin((frame + cellIdx * 19) * 0.018) * 0.01;
 
-  // entrada: diagonal stagger, bounce com overshoot (spring sub-amortecida)
-  // + leve chegada de baixo + rotação de assentamento — nunca um scale seco.
+  // entrada: a célula só aparece — sem bounce, sem salto. Fade + leve
+  // assentamento de escala (0.95→1), curva suave de chegada.
   const diag = row + col;
   const entryDelay = GRID_START + diag * 6;
-  const entrySp = spring({
-    frame: Math.max(0, frame - entryDelay),
-    fps,
-    config: { damping: 12, mass: 0.75, stiffness: 130 },
-  });
-  const entryScale = bounceMap(entrySp, [0.45, 1]);
-  const entryY = ci(entrySp, [0, 1], [38, 0]);
-  const entryRotate = bounceMap(entrySp, [(col === 0 ? -1 : 1) * 5, 0]);
-  const entryOpacity = ci(frame, [entryDelay, entryDelay + 12], [0, 1]);
-  const entryBlur = ci(frame, [entryDelay, entryDelay + ENTRANCE_DUR * 0.5], [14, 0]);
+  const entryScale = ci(frame, [entryDelay, entryDelay + ENTRANCE_DUR], [0.95, 1], Easing.out(Easing.cubic));
+  const entryOpacity = ci(frame, [entryDelay, entryDelay + 16], [0, 1], Easing.out(Easing.cubic));
+  const entryBlur = ci(frame, [entryDelay, entryDelay + ENTRANCE_DUR * 0.7], [6, 0]);
 
   // saída: quadrupla (escala + blur + opacity + leve translateY), diagonal reversa
   const maxDiag = (ROWS - 1) + (COLS - 1);
@@ -125,37 +122,26 @@ const Cell: React.FC<{
   const exitOpacity = ci(exitP, [0.3, 1], [1, 0]);
   const exitY = ci(exitP, [0, 1], [0, 30]);
 
-  // troca de slide dentro da célula: nunca um crossfade de opacidade puro —
-  // a foto que sai encolhe+desfoca, a que entra assenta de um scale maior
-  // com leve blur, as duas com um toque de deslocamento vertical oposto.
+  // troca de slide dentro da célula: dissolve suave (opacidade conduz),
+  // com uma variação sutil de escala — nunca um fade seco, mas também
+  // sem exagero.
   const outP = ci(cyclePos, [fadeStart, fadeStart + FADE_WINDOW * 0.75], [0, 1], Easing.in(Easing.cubic));
   const inP = ci(cyclePos, [fadeStart + FADE_WINDOW * 0.3, CYCLE], [0, 1], Easing.out(Easing.cubic));
 
   const currentOpacity = 1 - ci(outP, [0.15, 1], [0, 1]);
-  const currentScale = ci(outP, [0, 1], [1, 0.9]);
-  const currentBlur = ci(outP, [0, 1], [0, 10]);
-  const currentY = ci(outP, [0, 1], [0, -14]);
+  const currentScale = ci(outP, [0, 1], [1, 0.97]);
 
   const nextOpacity = ci(inP, [0, 0.85], [0, 1]);
-  const nextScale = ci(inP, [0, 1], [1.1, 1]);
-  const nextBlur = ci(inP, [0, 0.6], [8, 0]);
-  const nextY = ci(inP, [0, 1], [16, 0]);
+  const nextScale = ci(inP, [0, 1], [1.03, 1]);
 
-  const renderSlide = (
-    slide: Slide,
-    opacity: number,
-    scale: number,
-    blur: number,
-    y: number
-  ) => (
+  const renderSlide = (slide: Slide, opacity: number, scale: number) => (
     <div
       style={{
         position: 'absolute',
         inset: 0,
         backgroundColor: slide.color,
         opacity,
-        transform: `scale(${scale}) translateY(${y}px)`,
-        filter: blur > 0.1 ? `blur(${blur}px)` : undefined,
+        transform: `scale(${scale})`,
       }}
     >
       <Img
@@ -164,9 +150,12 @@ const Cell: React.FC<{
           position: 'absolute',
           left: '50%',
           top: '50%',
-          width: '72%',
+          maxWidth: '62%',
+          maxHeight: '64%',
+          width: 'auto',
+          height: 'auto',
           transform: `translate(-50%, -50%) scale(${breathe})`,
-          filter: 'drop-shadow(0 18px 26px rgba(0,0,0,0.35))',
+          filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
         }}
       />
     </div>
@@ -182,27 +171,20 @@ const Cell: React.FC<{
         height: CELL_H,
         overflow: 'hidden',
         opacity: entryOpacity * exitOpacity,
-        transform: `scale(${entryScale * exitScale}) translateY(${entryY + exitY}px) rotate(${entryRotate}deg)`,
+        transform: `scale(${entryScale * exitScale}) translateY(${exitY}px)`,
         filter: `blur(${entryBlur + exitBlur}px)`,
       }}
     >
-      {renderSlide(current, currentOpacity, currentScale, currentBlur, currentY)}
-      {fadeProgress > 0 ? renderSlide(next, nextOpacity, nextScale, nextBlur, nextY) : null}
+      {renderSlide(current, currentOpacity, currentScale)}
+      {fadeProgress > 0 ? renderSlide(next, nextOpacity, nextScale) : null}
     </div>
   );
 };
 
-const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+const LogoCard: React.FC<{ frame: number }> = ({ frame }) => {
   const bgOpacity = ci(frame, [EXIT_START + 10, EXIT_START + 10 + 60], [0, 1]);
-  const sp = spring({
-    frame: Math.max(0, frame - LOGO_START),
-    fps,
-    // sub-amortecida de propósito: overshoot visível (bounce) no pop final,
-    // o "flourish" de badge/ícone do mandamento de entradas.
-    config: { damping: 10, mass: 0.85, stiffness: 105 },
-  });
-  const scale = bounceMap(sp, [0, 1]);
-  const rotate = bounceMap(sp, [-10, 0]);
+  // crescimento liso, sem overshoot/bounce — só aparece e cresce.
+  const scale = ci(frame, [LOGO_START, LOGO_START + LOGO_SETTLE], [0, 1], Easing.out(Easing.cubic));
   const opacity = ci(frame, [LOGO_START, LOGO_START + 14], [0, 1]);
   const idle = frame > IDLE_START ? Math.sin((frame - IDLE_START) * 0.03) * 0.015 : 0;
   // depois do pop inicial, a logo continua crescendo lentamente até o
@@ -227,7 +209,6 @@ const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
           borderRadius: '50%',
           background: CREAM,
           opacity,
-          transform: `rotate(${rotate}deg)`,
           boxShadow: '0 30px 70px rgba(0,0,0,0.35)',
         }}
       />
@@ -240,7 +221,6 @@ const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
           width: logoW,
           height: logoH,
           opacity,
-          transform: `rotate(${rotate}deg)`,
         }}
       />
     </AbsoluteFill>
@@ -249,14 +229,13 @@ const LogoCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 
 export const UaiTofuMosaicCycle: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
 
   const cells: React.ReactNode[] = [];
   let cellIdx = 0;
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       cells.push(
-        <Cell key={cellIdx} frame={frame} fps={fps} row={row} col={col} cellIdx={cellIdx} />
+        <Cell key={cellIdx} frame={frame} row={row} col={col} cellIdx={cellIdx} />
       );
       cellIdx++;
     }
@@ -265,7 +244,7 @@ export const UaiTofuMosaicCycle: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: GREEN }}>
       {cells}
-      <LogoCard frame={frame} fps={fps} />
+      <LogoCard frame={frame} />
     </AbsoluteFill>
   );
 };
