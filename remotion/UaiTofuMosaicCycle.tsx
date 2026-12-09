@@ -37,6 +37,15 @@ const PRODUCTS = [
   'cube-whole-light.png',
 ];
 
+// As caixinhas de embalagem precisam de respiro (ficam "soltas" dentro da
+// célula); os tofus abertos (fatias, cubos) já são o produto em si e
+// devem preencher mais o quadro — não achatar os dois no mesmo tamanho.
+const BOX_PRODUCTS = new Set(['box-frescal.png', 'box-defumado.png', 'box-fatiado.png']);
+const getProductSize = (filename: string) =>
+  BOX_PRODUCTS.has(filename)
+    ? { maxWidth: '58%', maxHeight: '60%' }
+    : { maxWidth: '82%', maxHeight: '84%' };
+
 const COLS = 2;
 const ROWS = 4;
 const GAP = 14;
@@ -134,32 +143,36 @@ const Cell: React.FC<{
   const nextOpacity = ci(inP, [0, 0.85], [0, 1]);
   const nextScale = ci(inP, [0, 1], [1.03, 1]);
 
-  const renderSlide = (slide: Slide, opacity: number, scale: number) => (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        backgroundColor: slide.color,
-        opacity,
-        transform: `scale(${scale})`,
-      }}
-    >
-      <Img
-        src={staticFile(`uai-tofu/products/${PRODUCTS[slide.productIdx]}`)}
+  const renderSlide = (slide: Slide, opacity: number, scale: number) => {
+    const filename = PRODUCTS[slide.productIdx];
+    const size = getProductSize(filename);
+    return (
+      <div
         style={{
           position: 'absolute',
-          left: '50%',
-          top: '50%',
-          maxWidth: '62%',
-          maxHeight: '64%',
-          width: 'auto',
-          height: 'auto',
-          transform: `translate(-50%, -50%) scale(${breathe})`,
-          filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
+          inset: 0,
+          backgroundColor: slide.color,
+          opacity,
+          transform: `scale(${scale})`,
         }}
-      />
-    </div>
-  );
+      >
+        <Img
+          src={staticFile(`uai-tofu/products/${filename}`)}
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            maxWidth: size.maxWidth,
+            maxHeight: size.maxHeight,
+            width: 'auto',
+            height: 'auto',
+            transform: `translate(-50%, -50%) scale(${breathe})`,
+            filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
+          }}
+        />
+      </div>
+    );
+  };
 
   return (
     <div
