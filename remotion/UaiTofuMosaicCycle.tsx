@@ -38,15 +38,10 @@ const PRODUCTS = [
 ];
 
 // Na referência o produto preenche praticamente o quadro inteiro (quase
-// sem margem) — é a própria foto, não um recorte flutuando com respiro.
-// As caixinhas de embalagem são retangulares com rótulo/logo no topo, então
-// usamos "contain" (sem cortar) mas com margens bem apertadas; os tofus
-// abertos (fatias, cubos) não têm informação crítica de marca nas bordas,
-// então preenchem o quadro inteiro tipo "cover" (sangrando/cortando um
-// pouco nas pontas), igual a referência.
-const BOX_PRODUCTS = new Set(['box-frescal.png', 'box-defumado.png', 'box-fatiado.png']);
-const isBoxProduct = (filename: string) => BOX_PRODUCTS.has(filename);
-
+// sem margem), mas sempre inteiro — nada de marca ou produto cortado.
+// Usamos "contain" com margens bem apertadas pra todos; o fã de fatias
+// (slices-fan.png) foi rotacionado na extração pra ficar mais "deitado"
+// e caber quase sem sobra lateral, em vez de cortar as pontas.
 const COLS = 2;
 const ROWS = 4;
 const GAP = 6;
@@ -146,7 +141,6 @@ const Cell: React.FC<{
 
   const renderSlide = (slide: Slide, opacity: number, scale: number) => {
     const filename = PRODUCTS[slide.productIdx];
-    const isBox = isBoxProduct(filename);
     return (
       <div
         style={{
@@ -160,30 +154,17 @@ const Cell: React.FC<{
       >
         <Img
           src={staticFile(`uai-tofu/products/${filename}`)}
-          style={
-            isBox
-              ? {
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  maxWidth: '92%',
-                  maxHeight: '94%',
-                  width: 'auto',
-                  height: 'auto',
-                  transform: `translate(-50%, -50%) scale(${breathe})`,
-                  filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
-                }
-              : {
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  width: '112%',
-                  height: '112%',
-                  objectFit: 'cover',
-                  transform: `translate(-50%, -50%) scale(${breathe})`,
-                  filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
-                }
-          }
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            maxWidth: '94%',
+            maxHeight: '95%',
+            width: 'auto',
+            height: 'auto',
+            transform: `translate(-50%, -50%) scale(${breathe})`,
+            filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.3))',
+          }}
         />
       </div>
     );
