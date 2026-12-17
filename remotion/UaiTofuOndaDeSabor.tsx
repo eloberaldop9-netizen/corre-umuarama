@@ -72,56 +72,58 @@ const waveColor = (frame: number): string => {
 const ROWS = 6;
 const ROW_SPACING = 254;
 const WAVES_START_Y = 260;
-const FONT_SIZE = 115;
+const FONT_SIZE = 108;
 const WORD = 'PROTEÍNA';
-const REPEATS = 4; // por cópia — duas cópias ficam lado a lado pro scroll fechar o loop
-const WAVE_CYCLES = 2; // nº de oscilações verticais completas ao longo dos 408 frames
+const REPEATS = 6; // ocorrências da palavra desenhadas ao longo do arco
+const REPEAT_UNIT_PX = 640; // comprimento (em px de percurso do path) de cada ocorrência — fixo via textLength, pra o scroll fechar o loop sem precisar medir a fonte
+const PERIOD = 860; // "comprimento de onda" do arco
+const AMPLITUDE = 110;
+const PATH_MARGIN = 900; // o path começa/termina bem fora da tela
+const PATH_START_X = -PATH_MARGIN;
+const PATH_END_X = WIDTH + PATH_MARGIN;
+const SAMPLES_PER_PERIOD = 24;
 
-const MarqueeRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
+// Caminho ondulado real (não é texto reto bobando) — amostra uma senoide
+// em muitos pontos e une com segmentos retos curtos o bastante pra
+// parecer uma curva lisa; o <textPath> então deita cada letra em cima
+// dela, exatamente como a referência (texto literalmente curvado).
+const buildWavePath = (y: number, phase: number): string => {
+  const totalSpan = PATH_END_X - PATH_START_X;
+  const steps = Math.ceil((totalSpan / PERIOD) * SAMPLES_PER_PERIOD);
+  const points: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = PATH_START_X + (totalSpan * i) / steps;
+    const yy = y + AMPLITUDE * Math.sin(((x - PATH_START_X) / PERIOD) * Math.PI * 2 + phase);
+    points.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${yy.toFixed(1)}`);
+  }
+  return points.join(' ');
+};
+
+const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
+  const rowY = WAVES_START_Y + row * ROW_SPACING;
+  const phase = (row * Math.PI * 2) / ROWS;
   const dir = row % 2 === 0 ? -1 : 1;
-  const scrollPct = dir * 50 * (frame / DURATION);
-  const rowPhase = (row * Math.PI * 2) / ROWS;
-  const omega = (Math.PI * 2 * WAVE_CYCLES) / DURATION;
-
-  const words = [...Array(REPEATS * 2)].map((_, i) => i % REPEATS);
+  const offset = dir * (frame / DURATION) * REPEAT_UNIT_PX;
+  const pathId = `wave-path-${row}`;
+  const pathD = buildWavePath(rowY, phase);
+  const repeated = Array.from({ length: REPEATS }, () => WORD).join('   ');
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: 0,
-        width: WIDTH,
-        top: 0,
-        height: FONT_SIZE * 1.3,
-        overflow: 'visible',
-        display: 'flex',
-        flexWrap: 'nowrap',
-        whiteSpace: 'nowrap',
-        transform: `translateX(${scrollPct}%)`,
-      }}
-    >
-      {words.map((wordIdx, i) => {
-        const y = Math.sin(wordIdx * 1.1 + frame * omega + rowPhase) * 16;
-        return (
-          <span
-            key={i}
-            style={{
-              display: 'inline-block',
-              fontFamily,
-              fontWeight: 900,
-              fontSize: FONT_SIZE,
-              letterSpacing: 6,
-              color,
-              marginRight: 70,
-              transform: `translateY(${y}px)`,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {WORD}
-          </span>
-        );
-      })}
-    </div>
+    <React.Fragment>
+      <defs>
+        <path id={pathId} d={pathD} />
+      </defs>
+      <text fontFamily={fontFamily} fontWeight={900} fontSize={FONT_SIZE} letterSpacing={4} fill={color}>
+        <textPath
+          href={`#${pathId}`}
+          startOffset={offset}
+          textLength={REPEATS * REPEAT_UNIT_PX}
+          lengthAdjust="spacing"
+        >
+          {repeated}
+        </textPath>
+      </text>
+    </React.Fragment>
   );
 };
 
@@ -129,13 +131,16 @@ const Waves: React.FC<{ frame: number }> = ({ frame }) => {
   const color = waveColor(frame);
 
   return (
-    <>
+    <svg
+      width={WIDTH}
+      height={HEIGHT}
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      style={{ position: 'absolute', left: 0, top: 0 }}
+    >
       {[...Array(ROWS)].map((_, row) => (
-        <div key={row} style={{ position: 'absolute', top: WAVES_START_Y + row * ROW_SPACING, left: 0, width: WIDTH }}>
-          <MarqueeRow frame={frame} row={row} color={color} />
-        </div>
+        <WaveRow key={row} frame={frame} row={row} color={color} />
       ))}
-    </>
+    </svg>
   );
 };
 
