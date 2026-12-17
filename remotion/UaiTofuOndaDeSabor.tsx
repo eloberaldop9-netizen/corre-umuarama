@@ -5,15 +5,22 @@ import { AbsoluteFill, Easing, Img, interpolate, interpolateColors, spring, stat
 // anúncio com embalagem cravada no centro e um "marquee" tipográfico
 // ondulado correndo atrás, trocando de cor em sincronia com a troca de
 // produto (Frescal → Defumado → volta ao Frescal, loop perfeito).
+// Três atos — Frescal → Defumado → Fatiado — cada um com sua própria cor
+// de onda, em loop fechado (o 3º ato termina de volta exatamente no
+// estado do frame 0).
+const ACT_LEN = 204;
+const NUM_ACTS = 3;
+
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
 export const FPS = 60;
-export const DURATION = 408;
+export const DURATION = ACT_LEN * NUM_ACTS;
 
 // Cores exatas do manual de marca.
 const CREAM = '#FFFDF6';
 const GOLD = '#FABF2B';
 const GREEN = '#3B4D35';
+const RED = '#CC2419';
 
 const clampCfg = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const ci = (
@@ -23,20 +30,29 @@ const ci = (
   easing?: (t: number) => number
 ) => interpolate(frame, range, output as number[], { easing, ...clampCfg });
 
-// Ato 1 (Frescal): 0–204 · Ato 2 (Defumado): 204–408
-const ACT1_ENTER_END = 24;
-const ACT1_EXIT_START = 184;
-const ACT1_EXIT_END = 204;
-const ACT2_ENTER_END = 228;
-const ACT2_EXIT_START = 388;
+const ACTS = [
+  { src: 'uai-tofu/products/box-frescal.png', aspectRatio: 928 / 741, waveColor: GOLD },
+  { src: 'uai-tofu/products/box-defumado.png', aspectRatio: 998 / 811, waveColor: GREEN },
+  { src: 'uai-tofu/products/box-fatiado.png', aspectRatio: 967 / 754, waveColor: RED },
+];
 
-// Troca de cor das ondas — janelas fechadas dentro do próprio loop (a
-// última transição termina exatamente em GOLD no último frame, que é o
-// mesmo valor com que o frame 0 começa: loop sem salto de cor).
-const WAVE_TO_GREEN_START = 184;
-const WAVE_TO_GREEN_END = 209;
-const WAVE_TO_GOLD_START = 388;
-const WAVE_TO_GOLD_END = DURATION;
+const ENTER_DUR = 24;
+const EXIT_DUR = 20;
+
+// Troca de cor das ondas — uma janela de 25 frames terminando exatamente
+// em cada fronteira de ato (a última termina no limiar do loop, igual ao
+// frame 0: sem salto de cor na emenda).
+const COLOR_TRANSITION = 25;
+const waveColor = (frame: number): string => {
+  const actIndex = Math.min(NUM_ACTS - 1, Math.floor(frame / ACT_LEN));
+  const boundary = (actIndex + 1) * ACT_LEN;
+  const transitionStart = boundary - COLOR_TRANSITION;
+  const current = ACTS[actIndex].waveColor;
+  if (frame < transitionStart) return current;
+  const next = ACTS[(actIndex + 1) % NUM_ACTS].waveColor;
+  const t = ci(frame, [transitionStart, boundary], [0, 1], Easing.inOut(Easing.cubic));
+  return interpolateColors(t, [0, 1], [current, next]);
+};
 
 const fontFamily = 'Lato';
 const FontFace: React.FC = () => (
@@ -57,17 +73,6 @@ const FontFace: React.FC = () => (
     }
   `}</style>
 );
-
-const waveColor = (frame: number): string => {
-  if (frame < WAVE_TO_GREEN_START) return GOLD;
-  if (frame < WAVE_TO_GREEN_END) {
-    const t = ci(frame, [WAVE_TO_GREEN_START, WAVE_TO_GREEN_END], [0, 1], Easing.inOut(Easing.cubic));
-    return interpolateColors(t, [0, 1], [GOLD, GREEN]);
-  }
-  if (frame < WAVE_TO_GOLD_START) return GREEN;
-  const t = ci(frame, [WAVE_TO_GOLD_START, WAVE_TO_GOLD_END], [0, 1], Easing.inOut(Easing.cubic));
-  return interpolateColors(t, [0, 1], [GREEN, GOLD]);
-};
 
 // A referência não é uma senoide apertada — é um BLOCO de texto repetido
 // (tipo papel de parede), quase reto, rotacionado inteiro num ângulo leve
@@ -152,11 +157,11 @@ const Waves: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const Hook: React.FC = () => (
-  <div style={{ position: 'absolute', top: '8%', left: '8%' }}>
+  <div style={{ position: 'absolute', top: '7%', left: '9%' }}>
     <div
       style={{
         position: 'absolute',
-        inset: -14,
+        inset: -16,
         background: CREAM,
         opacity: 0.88,
         borderRadius: 10,
@@ -166,8 +171,9 @@ const Hook: React.FC = () => (
       style={{
         position: 'relative',
         fontFamily,
-        fontWeight: 700,
-        fontSize: 54,
+        fontWeight: 900,
+        fontSize: 88,
+        letterSpacing: -1,
         color: GREEN,
       }}
     >
@@ -238,26 +244,22 @@ export const UaiTofuOndaDeSabor: React.FC = () => {
       <FontFace />
       <Waves frame={frame} />
       <Hook />
-      <ProductHero
-        frame={frame}
-        fps={fps}
-        src={staticFile('uai-tofu/products/box-frescal.png')}
-        enterStart={0}
-        enterEnd={ACT1_ENTER_END}
-        exitStart={ACT1_EXIT_START}
-        exitEnd={ACT1_EXIT_END}
-        aspectRatio={928 / 741}
-      />
-      <ProductHero
-        frame={frame}
-        fps={fps}
-        src={staticFile('uai-tofu/products/box-defumado.png')}
-        enterStart={ACT1_EXIT_END}
-        enterEnd={ACT2_ENTER_END}
-        exitStart={ACT2_EXIT_START}
-        exitEnd={DURATION}
-        aspectRatio={998 / 811}
-      />
+      {ACTS.map((act, i) => {
+        const actStart = i * ACT_LEN;
+        return (
+          <ProductHero
+            key={act.src}
+            frame={frame}
+            fps={fps}
+            src={staticFile(act.src)}
+            enterStart={actStart}
+            enterEnd={actStart + ENTER_DUR}
+            exitStart={actStart + ACT_LEN - EXIT_DUR}
+            exitEnd={actStart + ACT_LEN}
+            aspectRatio={act.aspectRatio}
+          />
+        );
+      })}
       <Img
         src={staticFile('uai-tofu/logo.png')}
         style={{
