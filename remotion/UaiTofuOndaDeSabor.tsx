@@ -74,26 +74,34 @@ const FontFace: React.FC = () => (
   `}</style>
 );
 
-// A referência não é uma senoide apertada — é um BLOCO de texto repetido
-// (tipo papel de parede), quase reto, rotacionado inteiro num ângulo leve
-// (as linhas "sobem" da esquerda pra direita). O "ondulado" vem quase todo
-// dessa rotação + uma curvatura bem sutil por linha, não de múltiplas
-// oscilações por palavra.
+// A referência não repete a palavra em sequência apertada — cada linha
+// é UMA ÚNICA ocorrência da palavra, com o tracking (letter-spacing)
+// gigante o bastante pra esticar e cobrir quase a largura inteira da
+// tela sozinha. É um bloco de texto (tipo papel de parede, uma
+// ocorrência por linha) rotacionado como um todo num ângulo leve — o
+// "ondulado" vem dessa rotação + uma curvatura bem sutil por linha.
 const ROTATE_DEG = -13;
-const FONT_SIZE = 112;
+const FONT_SIZE = 100;
 const WORD = 'PROTEÍNA';
-const WORD_GAP = 56;
-const ROW_H = FONT_SIZE * 1.18;
+const LETTER_SPACING = 54; // tracking gigante — é o que estica a palavra pra cobrir quase a tela toda
+const WORD_GAP = 130;
+const ROW_H = FONT_SIZE * 1.3;
 const BLOCK_W = WIDTH * 1.9;
 const BLOCK_H = HEIGHT * 1.5;
 const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
 const BOW_AMPLITUDE = 10; // curvatura bem sutil por linha, não uma onda cheia
 
+// estimativa grosseira da largura renderizada de uma ocorrência (глифos +
+// tracking) — só usada pra saber quantas repetições cabem no bloco e pra
+// fechar o loop do scroll num múltiplo exato dessa unidade.
+const CHARS = WORD.length;
+const EST_GLYPH_W = FONT_SIZE * 0.66;
+const UNIT_W = CHARS * EST_GLYPH_W + (CHARS - 1) * LETTER_SPACING + WORD_GAP;
+
 const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
   const dir = row % 2 === 0 ? -1 : 1;
-  const scrollPx = dir * (frame / DURATION) * (FONT_SIZE * 7 + WORD_GAP * 2);
-  // repete o bastante pra cobrir o bloco largo, com folga pros dois lados
-  const count = Math.ceil(BLOCK_W / (FONT_SIZE * 5)) + 4;
+  const scrollPx = dir * (frame / DURATION) * UNIT_W;
+  const count = Math.ceil(BLOCK_W / UNIT_W) + 2;
 
   return (
     <div
@@ -120,7 +128,7 @@ const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ fram
               fontFamily,
               fontWeight: 900,
               fontSize: FONT_SIZE,
-              letterSpacing: 2,
+              letterSpacing: LETTER_SPACING,
               color,
               marginRight: WORD_GAP,
               transform: `translateY(${y}px)`,
