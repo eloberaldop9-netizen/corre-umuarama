@@ -74,25 +74,24 @@ const FontFace: React.FC = () => (
   `}</style>
 );
 
-// A referência não repete a palavra em sequência apertada — cada linha
-// é UMA ÚNICA ocorrência da palavra, com o tracking (letter-spacing)
-// gigante o bastante pra esticar e cobrir quase a largura inteira da
-// tela sozinha. É um bloco de texto (tipo papel de parede, uma
-// ocorrência por linha) rotacionado como um todo num ângulo leve — o
-// "ondulado" vem dessa rotação + uma curvatura bem sutil por linha.
-const ROTATE_DEG = -13;
-const FONT_SIZE = 100;
+// Medi pixel a pixel um frame limpo (monocromático) da referência: as
+// letras de cada ocorrência NÃO têm tracking gigante (a largura vem só
+// de a palavra ter várias letras) — o espaçamento real é modesto. E a
+// curvatura não é um arco simples (sobe-desce simétrico): é mais perto
+// de uma senoide completa (desce um pouco no começo, sobe no final) de
+// amplitude pequena, bem menor que uma "arco-íris" — por isso as letras
+// se sobrepunham: a amplitude anterior (95px) era maior que o espaço
+// entre linhas.
+const ROTATE_DEG = -9;
+const FONT_SIZE = 104;
 const WORD = 'PROTEÍNA';
-const LETTER_SPACING = 54; // tracking gigante — é o que estica a palavra pra cobrir quase a tela toda
-const WORD_GAP = 130;
-const ROW_H = FONT_SIZE * 1.3;
+const LETTER_SPACING = 16;
+const WORD_GAP = 70;
+const ROW_H = FONT_SIZE * 1.6;
 const BLOCK_W = WIDTH * 1.9;
 const BLOCK_H = HEIGHT * 1.5;
 const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
-// a curva é de verdade (tipo arco-íris), olhando de perto a referência —
-// não um bow achatado: cada OCORRÊNCIA da palavra sobe e desce uma boa
-// fração da altura da linha, pico no meio, voltando à base nas pontas.
-const BOW_AMPLITUDE = 95;
+const BOW_AMPLITUDE = 32;
 
 // estimativa grosseira da largura renderizada de uma ocorrência (glifos +
 // tracking) — só usada pra saber quantas repetições cabem no bloco e pra
@@ -102,13 +101,13 @@ const EST_GLYPH_W = FONT_SIZE * 0.66;
 const UNIT_W = CHARS * EST_GLYPH_W + (CHARS - 1) * LETTER_SPACING + WORD_GAP;
 
 // Uma ocorrência da palavra com cada LETRA deslocada verticalmente ao
-// longo de um arco (pico no meio, base nas pontas) — é isso que faz a
-// palavra parecer curvada de verdade, não só inclinada.
+// longo de uma senoide completa (medida na referência: desce um pouco
+// no começo da palavra, sobe no final) — não um arco simétrico simples.
 const ArcWord: React.FC<{ color: string }> = ({ color }) => (
   <span style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
     {[...WORD].map((ch, i) => {
-      const t = (i / (CHARS - 1)) * Math.PI;
-      const y = -Math.sin(t) * BOW_AMPLITUDE;
+      const t = (i / (CHARS - 1)) * Math.PI * 2;
+      const y = Math.sin(t) * BOW_AMPLITUDE;
       return (
         <span
           key={i}
