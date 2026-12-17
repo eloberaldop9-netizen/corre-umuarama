@@ -69,61 +69,64 @@ const waveColor = (frame: number): string => {
   return interpolateColors(t, [0, 1], [GREEN, GOLD]);
 };
 
-const ROWS = 6;
-const ROW_SPACING = 254;
-const WAVES_START_Y = 260;
-const FONT_SIZE = 108;
+// A referência não é uma senoide apertada — é um BLOCO de texto repetido
+// (tipo papel de parede), quase reto, rotacionado inteiro num ângulo leve
+// (as linhas "sobem" da esquerda pra direita). O "ondulado" vem quase todo
+// dessa rotação + uma curvatura bem sutil por linha, não de múltiplas
+// oscilações por palavra.
+const ROTATE_DEG = -13;
+const FONT_SIZE = 112;
 const WORD = 'PROTEÍNA';
-const REPEATS = 6; // ocorrências da palavra desenhadas ao longo do arco
-const REPEAT_UNIT_PX = 640; // comprimento (em px de percurso do path) de cada ocorrência — fixo via textLength, pra o scroll fechar o loop sem precisar medir a fonte
-const PERIOD = 860; // "comprimento de onda" do arco
-const AMPLITUDE = 110;
-const PATH_MARGIN = 900; // o path começa/termina bem fora da tela
-const PATH_START_X = -PATH_MARGIN;
-const PATH_END_X = WIDTH + PATH_MARGIN;
-const SAMPLES_PER_PERIOD = 24;
-
-// Caminho ondulado real (não é texto reto bobando) — amostra uma senoide
-// em muitos pontos e une com segmentos retos curtos o bastante pra
-// parecer uma curva lisa; o <textPath> então deita cada letra em cima
-// dela, exatamente como a referência (texto literalmente curvado).
-const buildWavePath = (y: number, phase: number): string => {
-  const totalSpan = PATH_END_X - PATH_START_X;
-  const steps = Math.ceil((totalSpan / PERIOD) * SAMPLES_PER_PERIOD);
-  const points: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const x = PATH_START_X + (totalSpan * i) / steps;
-    const yy = y + AMPLITUDE * Math.sin(((x - PATH_START_X) / PERIOD) * Math.PI * 2 + phase);
-    points.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${yy.toFixed(1)}`);
-  }
-  return points.join(' ');
-};
+const WORD_GAP = 56;
+const ROW_H = FONT_SIZE * 1.18;
+const BLOCK_W = WIDTH * 1.9;
+const BLOCK_H = HEIGHT * 1.5;
+const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
+const BOW_AMPLITUDE = 10; // curvatura bem sutil por linha, não uma onda cheia
 
 const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
-  const rowY = WAVES_START_Y + row * ROW_SPACING;
-  const phase = (row * Math.PI * 2) / ROWS;
   const dir = row % 2 === 0 ? -1 : 1;
-  const offset = dir * (frame / DURATION) * REPEAT_UNIT_PX;
-  const pathId = `wave-path-${row}`;
-  const pathD = buildWavePath(rowY, phase);
-  const repeated = Array.from({ length: REPEATS }, () => WORD).join('   ');
+  const scrollPx = dir * (frame / DURATION) * (FONT_SIZE * 7 + WORD_GAP * 2);
+  // repete o bastante pra cobrir o bloco largo, com folga pros dois lados
+  const count = Math.ceil(BLOCK_W / (FONT_SIZE * 5)) + 4;
 
   return (
-    <React.Fragment>
-      <defs>
-        <path id={pathId} d={pathD} />
-      </defs>
-      <text fontFamily={fontFamily} fontWeight={900} fontSize={FONT_SIZE} letterSpacing={4} fill={color}>
-        <textPath
-          href={`#${pathId}`}
-          startOffset={offset}
-          textLength={REPEATS * REPEAT_UNIT_PX}
-          lengthAdjust="spacing"
-        >
-          {repeated}
-        </textPath>
-      </text>
-    </React.Fragment>
+    <div
+      style={{
+        position: 'absolute',
+        top: row * ROW_H,
+        left: 0,
+        width: BLOCK_W,
+        display: 'flex',
+        flexWrap: 'nowrap',
+        whiteSpace: 'nowrap',
+        transform: `translateX(${scrollPx}px)`,
+      }}
+    >
+      {[...Array(count)].map((_, i) => {
+        // curva bem rasa: um único "sorriso" suave ao longo da linha
+        const t = (i / count) * Math.PI;
+        const y = Math.sin(t) * BOW_AMPLITUDE - BOW_AMPLITUDE / 2;
+        return (
+          <span
+            key={i}
+            style={{
+              display: 'inline-block',
+              fontFamily,
+              fontWeight: 900,
+              fontSize: FONT_SIZE,
+              letterSpacing: 2,
+              color,
+              marginRight: WORD_GAP,
+              transform: `translateY(${y}px)`,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {WORD}
+          </span>
+        );
+      })}
+    </div>
   );
 };
 
@@ -131,16 +134,20 @@ const Waves: React.FC<{ frame: number }> = ({ frame }) => {
   const color = waveColor(frame);
 
   return (
-    <svg
-      width={WIDTH}
-      height={HEIGHT}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      style={{ position: 'absolute', left: 0, top: 0 }}
+    <div
+      style={{
+        position: 'absolute',
+        left: (WIDTH - BLOCK_W) / 2,
+        top: (HEIGHT - BLOCK_H) / 2,
+        width: BLOCK_W,
+        height: BLOCK_H,
+        transform: `rotate(${ROTATE_DEG}deg)`,
+      }}
     >
       {[...Array(ROWS)].map((_, row) => (
         <WaveRow key={row} frame={frame} row={row} color={color} />
       ))}
-    </svg>
+    </div>
   );
 };
 
