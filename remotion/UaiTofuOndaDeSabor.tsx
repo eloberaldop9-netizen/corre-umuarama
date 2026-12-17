@@ -89,14 +89,45 @@ const ROW_H = FONT_SIZE * 1.3;
 const BLOCK_W = WIDTH * 1.9;
 const BLOCK_H = HEIGHT * 1.5;
 const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
-const BOW_AMPLITUDE = 10; // curvatura bem sutil por linha, não uma onda cheia
+// a curva é de verdade (tipo arco-íris), olhando de perto a referência —
+// não um bow achatado: cada OCORRÊNCIA da palavra sobe e desce uma boa
+// fração da altura da linha, pico no meio, voltando à base nas pontas.
+const BOW_AMPLITUDE = 95;
 
-// estimativa grosseira da largura renderizada de uma ocorrência (глифos +
+// estimativa grosseira da largura renderizada de uma ocorrência (glifos +
 // tracking) — só usada pra saber quantas repetições cabem no bloco e pra
 // fechar o loop do scroll num múltiplo exato dessa unidade.
 const CHARS = WORD.length;
 const EST_GLYPH_W = FONT_SIZE * 0.66;
 const UNIT_W = CHARS * EST_GLYPH_W + (CHARS - 1) * LETTER_SPACING + WORD_GAP;
+
+// Uma ocorrência da palavra com cada LETRA deslocada verticalmente ao
+// longo de um arco (pico no meio, base nas pontas) — é isso que faz a
+// palavra parecer curvada de verdade, não só inclinada.
+const ArcWord: React.FC<{ color: string }> = ({ color }) => (
+  <span style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
+    {[...WORD].map((ch, i) => {
+      const t = (i / (CHARS - 1)) * Math.PI;
+      const y = -Math.sin(t) * BOW_AMPLITUDE;
+      return (
+        <span
+          key={i}
+          style={{
+            display: 'inline-block',
+            fontFamily,
+            fontWeight: 900,
+            fontSize: FONT_SIZE,
+            color,
+            marginRight: i < CHARS - 1 ? LETTER_SPACING : 0,
+            transform: `translateY(${y}px)`,
+          }}
+        >
+          {ch}
+        </span>
+      );
+    })}
+  </span>
+);
 
 const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
   const dir = row % 2 === 0 ? -1 : 1;
@@ -107,7 +138,7 @@ const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ fram
     <div
       style={{
         position: 'absolute',
-        top: row * ROW_H,
+        top: row * ROW_H + BOW_AMPLITUDE,
         left: 0,
         width: BLOCK_W,
         display: 'flex',
@@ -116,29 +147,11 @@ const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ fram
         transform: `translateX(${scrollPx}px)`,
       }}
     >
-      {[...Array(count)].map((_, i) => {
-        // curva bem rasa: um único "sorriso" suave ao longo da linha
-        const t = (i / count) * Math.PI;
-        const y = Math.sin(t) * BOW_AMPLITUDE - BOW_AMPLITUDE / 2;
-        return (
-          <span
-            key={i}
-            style={{
-              display: 'inline-block',
-              fontFamily,
-              fontWeight: 900,
-              fontSize: FONT_SIZE,
-              letterSpacing: LETTER_SPACING,
-              color,
-              marginRight: WORD_GAP,
-              transform: `translateY(${y}px)`,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {WORD}
-          </span>
-        );
-      })}
+      {[...Array(count)].map((_, i) => (
+        <div key={i} style={{ marginRight: WORD_GAP }}>
+          <ArcWord color={color} />
+        </div>
+      ))}
     </div>
   );
 };
