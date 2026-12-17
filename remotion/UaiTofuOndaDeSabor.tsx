@@ -74,24 +74,21 @@ const FontFace: React.FC = () => (
   `}</style>
 );
 
-// Medi pixel a pixel um frame limpo (monocromático) da referência: as
-// letras de cada ocorrência NÃO têm tracking gigante (a largura vem só
-// de a palavra ter várias letras) — o espaçamento real é modesto. E a
-// curvatura não é um arco simples (sobe-desce simétrico): é mais perto
-// de uma senoide completa (desce um pouco no começo, sobe no final) de
-// amplitude pequena, bem menor que uma "arco-íris" — por isso as letras
-// se sobrepunham: a amplitude anterior (95px) era maior que o espaço
-// entre linhas.
-const ROTATE_DEG = -9;
-const FONT_SIZE = 104;
+// Comparei lado a lado com a referência: a palavra lá preenche quase a
+// largura toda sozinha (letras GRANDES, não tracking grande — o
+// espaçamento entre elas é modesto) e as linhas ficam compactas, quase
+// se tocando/cruzando (não com respiro limpo entre uma e outra). Fonte
+// bem maior + linhas bem mais próximas resolve os dois.
+const ROTATE_DEG = -14;
+const FONT_SIZE = 132;
 const WORD = 'PROTEÍNA';
 const LETTER_SPACING = 16;
-const WORD_GAP = 70;
-const ROW_H = FONT_SIZE * 1.6;
+const WORD_GAP = 55;
+const ROW_H = FONT_SIZE * 0.84;
 const BLOCK_W = WIDTH * 1.9;
 const BLOCK_H = HEIGHT * 1.5;
 const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
-const BOW_AMPLITUDE = 32;
+const BOW_AMPLITUDE = 30;
 
 // estimativa grosseira da largura renderizada de uma ocorrência (glifos +
 // tracking) — só usada pra saber quantas repetições cabem no bloco e pra
