@@ -15,6 +15,7 @@ import { MarinaDiasCapa, DURATION as CAPA_DURATION, FPS as CAPA_FPS, WIDTH as CA
 import { UaiTofuCombinaCom, DURATION as COMBINA_DURATION, FPS as COMBINA_FPS, WIDTH as COMBINA_WIDTH, HEIGHT as COMBINA_HEIGHT } from './UaiTofuCombinaCom';
 import { UaiTofuReceitasOutro, DURATION as OUTRO_DURATION, FPS as OUTRO_FPS, WIDTH as OUTRO_WIDTH, HEIGHT as OUTRO_HEIGHT } from './UaiTofuReceitasOutro';
 import { UaiTofuMosaicCycle, DURATION as MOSAIC_DURATION, FPS as MOSAIC_FPS, WIDTH as MOSAIC_WIDTH, HEIGHT as MOSAIC_HEIGHT } from './UaiTofuMosaicCycle';
+import { UaiTofuOndaDeSabor, DURATION as ONDA_DURATION, FPS as ONDA_FPS, WIDTH as ONDA_WIDTH, HEIGHT as ONDA_HEIGHT } from './UaiTofuOndaDeSabor';
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -130,6 +131,14 @@ export const RemotionRoot: React.FC = () => {
         fps={MOSAIC_FPS}
         width={MOSAIC_WIDTH}
         height={MOSAIC_HEIGHT}
+      />
+      <Composition
+        id="UaiTofuOndaDeSabor"
+        component={UaiTofuOndaDeSabor}
+        durationInFrames={ONDA_DURATION}
+        fps={ONDA_FPS}
+        width={ONDA_WIDTH}
+        height={ONDA_HEIGHT}
       />
       <Composition
         id="UaiCienciaIntro"
