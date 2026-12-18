@@ -88,69 +88,46 @@ const ROW_H = FONT_SIZE * 1.22;
 const BLOCK_W = WIDTH * 1.9;
 const BLOCK_H = HEIGHT * 1.5;
 const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
-const BOW_AMPLITUDE = 30;
-
 // estimativa grosseira da largura renderizada de uma ocorrência (glifos +
 // tracking) — só usada pra saber quantas repetições cabem no bloco.
 const CHARS = WORD.length;
 const EST_GLYPH_W = FONT_SIZE * 0.66;
 const UNIT_W = CHARS * EST_GLYPH_W + (CHARS - 1) * LETTER_SPACING + WORD_GAP;
 
-// A animação é EM ONDA — a curva ondula no próprio lugar (a fase da
-// senoide anda com o tempo), o texto não desliza de um lado pro outro
-// da tela feito marquee. WAVE_CYCLES é inteiro pra fase bater exatamente
-// no frame 0 de novo no fim do loop (sem salto).
-const WAVE_CYCLES = 4;
-const WAVE_SPEED = (Math.PI * 2 * WAVE_CYCLES) / DURATION;
+// Rastreei pixel a pixel várias letras da mesma linha ao longo de um ato
+// inteiro da referência: elas se movem TODAS JUNTAS (mesma fase, sem
+// defasagem entre letras — nada de arco/curva por letra) e NÃO deslizam
+// numa direção só feito marquee — oscilam de vai-e-vem (senoide),
+// amplitude pequena (~24px) e período de ~1.7s. É só o bloco inteiro,
+// já rotacionado, balançando de leve pros lados.
+const OSC_AMPLITUDE_PX = 24;
+const OSC_CYCLES = 6; // 6 ciclos completos nos 612 frames do loop = ~1,7s por ciclo, igual à medição
+const OSC_SPEED = (Math.PI * 2 * OSC_CYCLES) / DURATION;
 
-// Uma ocorrência da palavra com cada LETRA deslocada verticalmente ao
-// longo de uma senoide — a fase soma um termo de tempo (frame) pra a
-// onda se mover de verdade através do texto, parada no lugar.
-const ArcWord: React.FC<{ color: string; frame: number; phase: number }> = ({ color, frame, phase }) => (
-  <span style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
-    {[...WORD].map((ch, i) => {
-      const t = (i / (CHARS - 1)) * Math.PI * 2 + phase + frame * WAVE_SPEED;
-      const y = Math.sin(t) * BOW_AMPLITUDE;
-      return (
-        <span
-          key={i}
-          style={{
-            display: 'inline-block',
-            fontFamily,
-            fontWeight: 900,
-            fontSize: FONT_SIZE,
-            color,
-            marginRight: i < CHARS - 1 ? LETTER_SPACING : 0,
-            transform: `translateY(${y}px)`,
-          }}
-        >
-          {ch}
-        </span>
-      );
-    })}
-  </span>
-);
-
-const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
+const WaveRow: React.FC<{ row: number; color: string }> = ({ row, color }) => {
   const count = Math.ceil(BLOCK_W / UNIT_W) + 2;
-  const rowPhase = row * 0.7;
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: row * ROW_H + BOW_AMPLITUDE,
+        top: row * ROW_H,
         left: 0,
         width: BLOCK_W,
         display: 'flex',
         flexWrap: 'nowrap',
         whiteSpace: 'nowrap',
+        fontFamily,
+        fontWeight: 900,
+        fontSize: FONT_SIZE,
+        letterSpacing: LETTER_SPACING,
+        color,
       }}
     >
       {[...Array(count)].map((_, i) => (
-        <div key={i} style={{ marginRight: WORD_GAP }}>
-          <ArcWord color={color} frame={frame} phase={rowPhase + i * 0.5} />
-        </div>
+        <span key={i} style={{ marginRight: WORD_GAP, whiteSpace: 'nowrap' }}>
+          {WORD}
+        </span>
       ))}
     </div>
   );
@@ -158,6 +135,7 @@ const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ fram
 
 const Waves: React.FC<{ frame: number }> = ({ frame }) => {
   const color = waveColor(frame);
+  const osc = Math.sin(frame * OSC_SPEED) * OSC_AMPLITUDE_PX;
 
   return (
     <div
@@ -167,11 +145,11 @@ const Waves: React.FC<{ frame: number }> = ({ frame }) => {
         top: (HEIGHT - BLOCK_H) / 2,
         width: BLOCK_W,
         height: BLOCK_H,
-        transform: `rotate(${ROTATE_DEG}deg)`,
+        transform: `rotate(${ROTATE_DEG}deg) translateX(${osc}px)`,
       }}
     >
       {[...Array(ROWS)].map((_, row) => (
-        <WaveRow key={row} frame={frame} row={row} color={color} />
+        <WaveRow key={row} row={row} color={color} />
       ))}
     </div>
   );
