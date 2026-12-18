@@ -27,10 +27,11 @@ const ci = (
   easing?: (t: number) => number
 ) => interpolate(frame, range, output as number[], { easing, ...clampCfg });
 
+// A frase corre pelos 3 atos: "coma sua PROTEÍNA E OUTROS... UAI TOFU".
 const ACTS = [
-  { src: 'uai-tofu/products/box-frescal.png', aspectRatio: 928 / 741, color: GOLD },
-  { src: 'uai-tofu/products/box-defumado.png', aspectRatio: 998 / 811, color: GREEN },
-  { src: 'uai-tofu/products/box-fatiado.png', aspectRatio: 967 / 754, color: RED },
+  { src: 'uai-tofu/products/box-frescal.png', aspectRatio: 928 / 741, color: GOLD, word: 'PROTEÍNA' },
+  { src: 'uai-tofu/products/box-defumado.png', aspectRatio: 998 / 811, color: GREEN, word: 'E OUTROS' },
+  { src: 'uai-tofu/products/box-fatiado.png', aspectRatio: 967 / 754, color: RED, word: 'UAI TOFU' },
 ];
 
 const fontFamily = 'Lato';
@@ -54,7 +55,6 @@ const FontFace: React.FC = () => (
 );
 
 // ---- Curva fixa (8 linhas empilhadas) -------------------------------------
-const WORD = 'UAI TOFU';
 const ROWS = 8;
 const ROW_TOP = 260;
 const ROW_BOTTOM = 1660;
@@ -112,7 +112,7 @@ const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
         fill={ACTS[prevIndex].color}
       >
         <textPath href={`#${pathId}`} startOffset={`${outgoingOffset}%`} textAnchor="middle">
-          {WORD}
+          {ACTS[prevIndex].word}
         </textPath>
       </text>
       <text
@@ -120,7 +120,7 @@ const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
         fill={ACTS[actIndex].color}
       >
         <textPath href={`#${pathId}`} startOffset={`${incomingOffset}%`} textAnchor="middle">
-          {WORD}
+          {ACTS[actIndex].word}
         </textPath>
       </text>
     </React.Fragment>
@@ -166,7 +166,7 @@ const Hook: React.FC<{ frame: number }> = ({ frame }) => {
         color: GREEN,
       }}
     >
-      coma seu
+      coma sua
     </div>
   );
 };
