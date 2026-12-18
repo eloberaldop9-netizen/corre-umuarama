@@ -27,11 +27,12 @@ const ci = (
   easing?: (t: number) => number
 ) => interpolate(frame, range, output as number[], { easing, ...clampCfg });
 
-// A frase corre pelos 3 atos: "coma sua PROTEÍNA E OUTROS... UAI TOFU".
+// Cada ato tem seu próprio par gancho+palavra: "coma sua PROTEÍNA" /
+// "coma seu UAI TOFU" (o 3º ato repete o 1º par).
 const ACTS = [
-  { src: 'uai-tofu/products/box-frescal.png', aspectRatio: 928 / 741, color: GOLD, word: 'PROTEÍNA' },
-  { src: 'uai-tofu/products/box-defumado.png', aspectRatio: 998 / 811, color: GREEN, word: 'E OUTROS' },
-  { src: 'uai-tofu/products/box-fatiado.png', aspectRatio: 967 / 754, color: RED, word: 'UAI TOFU' },
+  { src: 'uai-tofu/products/box-frescal.png', aspectRatio: 928 / 741, color: GOLD, word: 'PROTEÍNA', hook: 'coma sua' },
+  { src: 'uai-tofu/products/box-defumado.png', aspectRatio: 998 / 811, color: GREEN, word: 'UAI TOFU', hook: 'coma seu' },
+  { src: 'uai-tofu/products/box-fatiado.png', aspectRatio: 967 / 754, color: RED, word: 'PROTEÍNA', hook: 'coma sua' },
 ];
 
 const fontFamily = 'Lato';
@@ -144,6 +145,7 @@ const HOOK_EXIT_START = ACT_LEN - 12;
 const HOOK_EXIT_END = ACT_LEN;
 
 const Hook: React.FC<{ frame: number }> = ({ frame }) => {
+  const actIndex = Math.min(NUM_ACTS - 1, Math.floor(frame / ACT_LEN));
   const localFrame = frame % ACT_LEN;
   const enterP = ci(localFrame, [HOOK_ENTER_START, HOOK_ENTER_END], [0, 1], Easing.out(Easing.cubic));
   const exitP = ci(localFrame, [HOOK_EXIT_START, HOOK_EXIT_END], [0, 1], Easing.in(Easing.cubic));
@@ -166,7 +168,7 @@ const Hook: React.FC<{ frame: number }> = ({ frame }) => {
         color: GREEN,
       }}
     >
-      coma sua
+      {ACTS[actIndex].hook}
     </div>
   );
 };
