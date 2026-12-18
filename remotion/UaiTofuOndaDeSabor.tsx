@@ -91,19 +91,25 @@ const ROWS = Math.ceil(BLOCK_H / ROW_H) + 2;
 const BOW_AMPLITUDE = 30;
 
 // estimativa grosseira da largura renderizada de uma ocorrência (glifos +
-// tracking) — só usada pra saber quantas repetições cabem no bloco e pra
-// fechar o loop do scroll num múltiplo exato dessa unidade.
+// tracking) — só usada pra saber quantas repetições cabem no bloco.
 const CHARS = WORD.length;
 const EST_GLYPH_W = FONT_SIZE * 0.66;
 const UNIT_W = CHARS * EST_GLYPH_W + (CHARS - 1) * LETTER_SPACING + WORD_GAP;
 
+// A animação é EM ONDA — a curva ondula no próprio lugar (a fase da
+// senoide anda com o tempo), o texto não desliza de um lado pro outro
+// da tela feito marquee. WAVE_CYCLES é inteiro pra fase bater exatamente
+// no frame 0 de novo no fim do loop (sem salto).
+const WAVE_CYCLES = 4;
+const WAVE_SPEED = (Math.PI * 2 * WAVE_CYCLES) / DURATION;
+
 // Uma ocorrência da palavra com cada LETRA deslocada verticalmente ao
-// longo de uma senoide completa (medida na referência: desce um pouco
-// no começo da palavra, sobe no final) — não um arco simétrico simples.
-const ArcWord: React.FC<{ color: string }> = ({ color }) => (
+// longo de uma senoide — a fase soma um termo de tempo (frame) pra a
+// onda se mover de verdade através do texto, parada no lugar.
+const ArcWord: React.FC<{ color: string; frame: number; phase: number }> = ({ color, frame, phase }) => (
   <span style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
     {[...WORD].map((ch, i) => {
-      const t = (i / (CHARS - 1)) * Math.PI * 2;
+      const t = (i / (CHARS - 1)) * Math.PI * 2 + phase + frame * WAVE_SPEED;
       const y = Math.sin(t) * BOW_AMPLITUDE;
       return (
         <span
@@ -126,9 +132,8 @@ const ArcWord: React.FC<{ color: string }> = ({ color }) => (
 );
 
 const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ frame, row, color }) => {
-  const dir = row % 2 === 0 ? -1 : 1;
-  const scrollPx = dir * (frame / DURATION) * UNIT_W;
   const count = Math.ceil(BLOCK_W / UNIT_W) + 2;
+  const rowPhase = row * 0.7;
 
   return (
     <div
@@ -140,12 +145,11 @@ const WaveRow: React.FC<{ frame: number; row: number; color: string }> = ({ fram
         display: 'flex',
         flexWrap: 'nowrap',
         whiteSpace: 'nowrap',
-        transform: `translateX(${scrollPx}px)`,
       }}
     >
       {[...Array(count)].map((_, i) => (
         <div key={i} style={{ marginRight: WORD_GAP }}>
-          <ArcWord color={color} />
+          <ArcWord color={color} frame={frame} phase={rowPhase + i * 0.5} />
         </div>
       ))}
     </div>
