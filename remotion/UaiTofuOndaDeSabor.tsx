@@ -155,31 +155,49 @@ const Waves: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-const Hook: React.FC = () => (
-  <div style={{ position: 'absolute', top: '7%', left: '9%' }}>
-    <div
-      style={{
-        position: 'absolute',
-        inset: -16,
-        background: CREAM,
-        opacity: 0.88,
-        borderRadius: 10,
-      }}
-    />
-    <div
-      style={{
-        position: 'relative',
-        fontFamily,
-        fontWeight: 900,
-        fontSize: 88,
-        letterSpacing: -1,
-        color: GREEN,
-      }}
-    >
-      coma sua
+// "coma sua" entra deslizando da esquerda (com motion blur) a cada ato,
+// segura parado e nítido, e sai rápido pela esquerda de novo — a mesma
+// coreografia se repete em todos os atos (calculada a partir da posição
+// local dentro do ato corrente).
+const HOOK_ENTER_START = 10;
+const HOOK_ENTER_END = 26;
+const HOOK_EXIT_START = ACT_LEN - 18;
+const HOOK_EXIT_END = ACT_LEN - 4;
+
+const Hook: React.FC<{ frame: number }> = ({ frame }) => {
+  const localFrame = frame % ACT_LEN;
+  const enterP = ci(localFrame, [HOOK_ENTER_START, HOOK_ENTER_END], [0, 1], Easing.out(Easing.cubic));
+  const exitP = ci(localFrame, [HOOK_EXIT_START, HOOK_EXIT_END], [0, 1], Easing.in(Easing.cubic));
+  const x = ci(enterP, [0, 1], [-300, 0]) + ci(exitP, [0, 1], [0, -300]);
+  const opacity = enterP * (1 - exitP);
+  const blur = ci(enterP, [0, 1], [8, 0]) + ci(exitP, [0, 1], [0, 8]);
+
+  return (
+    <div style={{ position: 'absolute', top: '7%', left: '9%', transform: `translateX(${x}px)`, opacity, filter: `blur(${blur}px)` }}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: -16,
+          background: CREAM,
+          opacity: 0.88,
+          borderRadius: 10,
+        }}
+      />
+      <div
+        style={{
+          position: 'relative',
+          fontFamily,
+          fontWeight: 900,
+          fontSize: 88,
+          letterSpacing: -1,
+          color: GREEN,
+        }}
+      >
+        coma sua
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ProductHero: React.FC<{
   frame: number;
@@ -242,7 +260,7 @@ export const UaiTofuOndaDeSabor: React.FC = () => {
     <AbsoluteFill style={{ backgroundColor: CREAM }}>
       <FontFace />
       <Waves frame={frame} />
-      <Hook />
+      <Hook frame={frame} />
       {ACTS.map((act, i) => {
         const actStart = i * ACT_LEN;
         return (
