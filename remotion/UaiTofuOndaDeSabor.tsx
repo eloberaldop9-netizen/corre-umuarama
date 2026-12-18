@@ -7,11 +7,18 @@ import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentF
 // Defumado → Fatiado) em loop fechado de 180 frames cada.
 const ACT_LEN = 180;
 const NUM_ACTS = 3;
+const CYCLE_REPEATS = 2; // repete a sequência dos 3 produtos 2x antes do fechamento
+const TOTAL_SLOTS = NUM_ACTS * CYCLE_REPEATS;
+const MAIN_DURATION = ACT_LEN * TOTAL_SLOTS;
+
+// Fechamento: frase + logo crescendo, fora do loop (vídeo tem um fim).
+const CLOSING_TEXT_DUR = 170;
+const CLOSING_LOGO_DUR = 160;
 
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
 export const FPS = 60;
-export const DURATION = ACT_LEN * NUM_ACTS;
+export const DURATION = MAIN_DURATION + CLOSING_TEXT_DUR + CLOSING_LOGO_DUR;
 
 // Cores exatas do manual de marca.
 const CREAM = '#FFFDF6';
@@ -91,9 +98,10 @@ const TRANSITION_DUR = 60;
 
 const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
   const pathId = `wave-path-${row}`;
-  const actIndex = Math.min(NUM_ACTS - 1, Math.floor(frame / ACT_LEN));
-  const localFrame = frame - actIndex * ACT_LEN;
-  const prevIndex = (actIndex - 1 + NUM_ACTS) % NUM_ACTS;
+  const slot = Math.min(TOTAL_SLOTS - 1, Math.floor(frame / ACT_LEN));
+  const localFrame = frame - slot * ACT_LEN;
+  const actIndex = slot % NUM_ACTS;
+  const prevIndex = (slot - 1 + TOTAL_SLOTS) % TOTAL_SLOTS % NUM_ACTS;
 
   const isEvenGroup = row % 2 === 0; // linhas 0,2,4,6 — spec chama de "ímpares"
   const sideIn = isEvenGroup ? 18 : 82;
@@ -103,27 +111,33 @@ const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
   const incomingOffset = interpolate(t, [0, 1], [sideIn, 50]);
   const outgoingOffset = interpolate(t, [0, 1], [50, sideOut]);
 
+  // respiração bem sutil no hold — pra não ficar "congelado" sem perder a
+  // leitura de "parado" que a referência pede.
+  const breathe = Math.sin(frame * 0.02 + row * 0.4) * 3;
+
   return (
     <React.Fragment>
       <defs>
         <path id={pathId} d={WAVE_PATH_D} />
       </defs>
-      <text
-        style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
-        fill={ACTS[prevIndex].color}
-      >
-        <textPath href={`#${pathId}`} startOffset={`${outgoingOffset}%`} textAnchor="middle">
-          {ACTS[prevIndex].word}
-        </textPath>
-      </text>
-      <text
-        style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
-        fill={ACTS[actIndex].color}
-      >
-        <textPath href={`#${pathId}`} startOffset={`${incomingOffset}%`} textAnchor="middle">
-          {ACTS[actIndex].word}
-        </textPath>
-      </text>
+      <g transform={`translate(0, ${breathe})`}>
+        <text
+          style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
+          fill={ACTS[prevIndex].color}
+        >
+          <textPath href={`#${pathId}`} startOffset={`${outgoingOffset}%`} textAnchor="middle">
+            {ACTS[prevIndex].word}
+          </textPath>
+        </text>
+        <text
+          style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
+          fill={ACTS[actIndex].color}
+        >
+          <textPath href={`#${pathId}`} startOffset={`${incomingOffset}%`} textAnchor="middle">
+            {ACTS[actIndex].word}
+          </textPath>
+        </text>
+      </g>
     </React.Fragment>
   );
 };
@@ -145,7 +159,8 @@ const HOOK_EXIT_START = ACT_LEN - 12;
 const HOOK_EXIT_END = ACT_LEN;
 
 const Hook: React.FC<{ frame: number }> = ({ frame }) => {
-  const actIndex = Math.min(NUM_ACTS - 1, Math.floor(frame / ACT_LEN));
+  const slot = Math.min(TOTAL_SLOTS - 1, Math.floor(frame / ACT_LEN));
+  const actIndex = slot % NUM_ACTS;
   const localFrame = frame % ACT_LEN;
   const enterP = ci(localFrame, [HOOK_ENTER_START, HOOK_ENTER_END], [0, 1], Easing.out(Easing.cubic));
   const exitP = ci(localFrame, [HOOK_EXIT_START, HOOK_EXIT_END], [0, 1], Easing.in(Easing.cubic));
@@ -203,6 +218,10 @@ const ProductHero: React.FC<{
   const scale = frame < exitStart ? enterScale : enterScale * exitScale;
   const opacity = frame < exitStart ? enterOpacity : enterOpacity * exitOpacity;
 
+  // leve flutuação contínua no hold — tira o "congelado" sem virar bounce.
+  const floatStart = enterEnd;
+  const float = frame > floatStart ? Math.sin((frame - floatStart) * 0.045) * 6 : 0;
+
   const widthPx = 520;
   const heightPx = widthPx * aspectRatio;
 
@@ -213,7 +232,7 @@ const ProductHero: React.FC<{
         position: 'absolute',
         zIndex: 10,
         left: WIDTH / 2 - widthPx / 2,
-        top: HEIGHT / 2 - heightPx / 2,
+        top: HEIGHT / 2 - heightPx / 2 + float,
         width: widthPx,
         height: heightPx,
         objectFit: 'contain',
@@ -225,27 +244,153 @@ const ProductHero: React.FC<{
   );
 };
 
+// ---- Fechamento: frase + logo crescendo ------------------------------------
+const CLOSING_SENTENCE = [
+  'COMA', 'SUA', 'PROTEÍNA,', 'COMA', 'SEU', 'UAITOFU.',
+  'CUIDAR', 'DE', 'VOCÊ', 'NUNCA', 'FOI', 'TÃO', 'GOSTOSO.',
+];
+const WORD_STAGGER = 4;
+const WORD_DUR = 22;
+const TEXT_EXIT_DUR = 40;
+const TEXT_EXIT_START = CLOSING_TEXT_DUR - TEXT_EXIT_DUR;
+
+const wordColor = (word: string) => {
+  if (word.includes('PROTEÍNA')) return GOLD;
+  if (word.includes('UAITOFU')) return RED;
+  return GREEN;
+};
+
+const ClosingText: React.FC<{ localFrame: number }> = ({ localFrame }) => (
+  <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        maxWidth: 900,
+        gap: '0.22em',
+        fontFamily,
+        fontWeight: 900,
+        fontSize: 66,
+        lineHeight: 1.25,
+        textAlign: 'center',
+      }}
+    >
+      {CLOSING_SENTENCE.map((word, i) => {
+        const enterStart = i * WORD_STAGGER;
+        const enterP = ci(localFrame, [enterStart, enterStart + WORD_DUR], [0, 1], Easing.out(Easing.cubic));
+        const enterY = ci(localFrame, [enterStart, enterStart + WORD_DUR], [36, 0], Easing.out(Easing.cubic));
+        const enterBlur = ci(localFrame, [enterStart, enterStart + WORD_DUR * 0.6], [10, 0]);
+
+        const exitStart = TEXT_EXIT_START + i * 2;
+        const exitP = ci(localFrame, [exitStart, exitStart + 16], [0, 1], Easing.in(Easing.exp));
+        const exitY = interpolate(exitP, [0, 1], [0, -40]);
+        const exitBlur = interpolate(exitP, [0, 1], [0, 18]);
+        const exitScale = interpolate(exitP, [0, 1], [1, 0.95]);
+        const exitOpacity = interpolate(exitP, [0.3, 1], [1, 0]);
+
+        return (
+          <span
+            key={i}
+            style={{
+              display: 'inline-block',
+              color: wordColor(word),
+              opacity: enterP * exitOpacity,
+              transform: `translateY(${enterY + exitY}px) scale(${exitScale})`,
+              filter: `blur(${enterBlur + exitBlur}px)`,
+            }}
+          >
+            {word}
+          </span>
+        );
+      })}
+    </div>
+  </AbsoluteFill>
+);
+
+const LogoClosing: React.FC<{ localFrame: number; fps: number }> = ({ localFrame, fps }) => {
+  const bgOpacity = ci(localFrame, [0, 40], [0, 1]);
+  const sp = spring({ frame: Math.max(0, localFrame - 20), fps, config: { damping: 13, mass: 0.9, stiffness: 150 } });
+  const scale = ci(sp, [0, 1], [0, 1]);
+  const opacity = ci(localFrame, [20, 34], [0, 1]);
+  const continuedGrowth = ci(localFrame, [60, CLOSING_LOGO_DUR], [1, 1.22], Easing.inOut(Easing.cubic));
+  const finalScale = scale * continuedGrowth;
+
+  const DIAMETER = 820;
+  const d = DIAMETER * finalScale;
+  const logoW = d * 0.6;
+  const logoH = logoW * (1264 / 1549);
+
+  return (
+    <AbsoluteFill style={{ opacity: bgOpacity, backgroundColor: GREEN }}>
+      <div
+        style={{
+          position: 'absolute',
+          left: WIDTH / 2 - d / 2,
+          top: HEIGHT / 2 - d / 2,
+          width: d,
+          height: d,
+          borderRadius: '50%',
+          background: CREAM,
+          opacity,
+          boxShadow: '0 30px 70px rgba(0,0,0,0.35)',
+        }}
+      />
+      <Img
+        src={staticFile('uai-tofu/logo.png')}
+        style={{
+          position: 'absolute',
+          left: WIDTH / 2 - logoW / 2,
+          top: HEIGHT / 2 - logoH / 2,
+          width: logoW,
+          height: logoH,
+          opacity,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
 export const UaiTofuOndaDeSabor: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  if (frame >= MAIN_DURATION) {
+    const closingFrame = frame - MAIN_DURATION;
+    if (closingFrame < CLOSING_TEXT_DUR) {
+      return (
+        <AbsoluteFill style={{ backgroundColor: CREAM }}>
+          <FontFace />
+          <ClosingText localFrame={closingFrame} />
+        </AbsoluteFill>
+      );
+    }
+    return (
+      <AbsoluteFill style={{ backgroundColor: CREAM }}>
+        <FontFace />
+        <LogoClosing localFrame={closingFrame - CLOSING_TEXT_DUR} fps={fps} />
+      </AbsoluteFill>
+    );
+  }
 
   return (
     <AbsoluteFill style={{ backgroundColor: CREAM }}>
       <FontFace />
       <Waves frame={frame} />
       <Hook frame={frame} />
-      {ACTS.map((act, i) => {
-        const actStart = i * ACT_LEN;
+      {[...Array(TOTAL_SLOTS)].map((_, slot) => {
+        const act = ACTS[slot % NUM_ACTS];
+        const actStart = slot * ACT_LEN;
         return (
           <ProductHero
-            key={act.src}
+            key={slot}
             frame={frame}
             fps={fps}
             src={staticFile(act.src)}
             enterStart={actStart + 10}
             enterEnd={actStart + 25}
             exitStart={actStart + ACT_LEN - 8}
-            exitEnd={Math.min(actStart + ACT_LEN + 2, DURATION)}
+            exitEnd={Math.min(actStart + ACT_LEN + 2, MAIN_DURATION)}
             aspectRatio={act.aspectRatio}
           />
         );
