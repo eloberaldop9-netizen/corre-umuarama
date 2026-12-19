@@ -7,7 +7,7 @@ import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentF
 // Defumado → Fatiado) em loop fechado de 180 frames cada.
 const ACT_LEN = 180;
 const NUM_ACTS = 3;
-const CYCLE_REPEATS = 2; // repete a sequência dos 3 produtos 2x antes do fechamento
+const CYCLE_REPEATS = 1; // uma volta pelos 3 produtos antes do fechamento
 const TOTAL_SLOTS = NUM_ACTS * CYCLE_REPEATS;
 const MAIN_DURATION = ACT_LEN * TOTAL_SLOTS;
 
@@ -62,8 +62,8 @@ const FontFace: React.FC = () => (
   `}</style>
 );
 
-// ---- Curva fixa (8 linhas empilhadas) -------------------------------------
-const ROWS = 8;
+// ---- Curva fixa (linhas empilhadas) ----------------------------------------
+const ROWS = 7;
 const ROW_TOP = 260;
 const ROW_BOTTOM = 1660;
 const ROW_SPACING = (ROW_BOTTOM - ROW_TOP) / (ROWS - 1);
@@ -179,7 +179,7 @@ const Hook: React.FC<{ frame: number }> = ({ frame }) => {
         filter: `blur(${blur}px)`,
         fontFamily,
         fontWeight: 700,
-        fontSize: 54,
+        fontSize: 72,
         color: GREEN,
       }}
     >
