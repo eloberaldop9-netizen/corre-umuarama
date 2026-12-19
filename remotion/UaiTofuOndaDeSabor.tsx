@@ -172,14 +172,17 @@ const Hook: React.FC<{ frame: number }> = ({ frame }) => {
     <div
       style={{
         position: 'absolute',
-        top: '6%',
-        left: '8%',
-        transform: `translateX(${x}px)`,
+        top: 110,
+        left: '50%',
+        width: '100%',
+        textAlign: 'center',
+        transform: `translateX(calc(-50% + ${x}px))`,
         opacity,
         filter: `blur(${blur}px)`,
         fontFamily,
-        fontWeight: 700,
-        fontSize: 72,
+        fontWeight: 900,
+        fontSize: FONT_SIZE,
+        letterSpacing: LETTER_SPACING,
         color: GREEN,
       }}
     >
