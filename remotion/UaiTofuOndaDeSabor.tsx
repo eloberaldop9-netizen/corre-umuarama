@@ -12,7 +12,7 @@ const TOTAL_SLOTS = NUM_ACTS * CYCLE_REPEATS;
 const MAIN_DURATION = ACT_LEN * TOTAL_SLOTS;
 
 // Fechamento: frase + logo crescendo, fora do loop (vídeo tem um fim).
-const CLOSING_TEXT_DUR = 170;
+const CLOSING_TEXT_DUR = 150;
 const CLOSING_LOGO_DUR = 160;
 
 export const WIDTH = 1080;
@@ -245,18 +245,13 @@ const ProductHero: React.FC<{
 };
 
 // ---- Fechamento: frase + logo crescendo ------------------------------------
-const CLOSING_SENTENCE = [
-  'COMA', 'SUA', 'PROTEÍNA,', 'COMA', 'SEU', 'UAITOFU.',
-  'CUIDAR', 'DE', 'VOCÊ', 'NUNCA', 'FOI', 'TÃO', 'GOSTOSO.',
-];
+const CLOSING_SENTENCE = ['CUIDAR', 'DE', 'VOCÊ', 'NUNCA', 'FOI', 'TÃO', 'GOSTOSO.'];
 const WORD_STAGGER = 4;
 const WORD_DUR = 22;
 const TEXT_EXIT_DUR = 40;
 const TEXT_EXIT_START = CLOSING_TEXT_DUR - TEXT_EXIT_DUR;
 
-const wordColor = (word: string) => {
-  if (word.includes('PROTEÍNA')) return GOLD;
-  if (word.includes('UAITOFU')) return RED;
+const wordColor = (_word: string) => {
   return GREEN;
 };
 
