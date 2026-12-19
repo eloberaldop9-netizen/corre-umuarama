@@ -63,8 +63,8 @@ const FontFace: React.FC = () => (
 );
 
 // ---- Curva fixa (linhas empilhadas) ----------------------------------------
-const ROWS = 7;
-const ROW_TOP = 260;
+const ROWS = 6;
+const ROW_TOP = 430;
 const ROW_BOTTOM = 1660;
 const ROW_SPACING = (ROW_BOTTOM - ROW_TOP) / (ROWS - 1);
 const FONT_SIZE = 118;
