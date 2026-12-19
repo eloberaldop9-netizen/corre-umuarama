@@ -96,59 +96,30 @@ const WAVE_PATH_D = buildWavePath();
 // da tela, o novo centralizado.
 const TRANSITION_DUR = 60;
 
-// Abertura do vídeo: a tela começa em branco, "coma sua" aparece sozinho
-// primeiro, e só DEPOIS o texto de fundo ("PROTEÍNA") é revelado — como
-// se estivesse sendo escrito — em vez de entrar deslizando como nas
-// trocas de produto seguintes.
-const INTRO_TYPE_START = 55;
-const INTRO_TYPE_DUR = 70;
+// Abertura do vídeo: a tela começa em branco e "coma sua" aparece
+// sozinho primeiro — o texto de fundo só começa a entrar depois disso,
+// mas com o MESMO mecanismo de deslize das trocas seguintes (só atrasado
+// e sem o texto "fantasma" de saída, já que não há ato anterior).
+const INTRO_DELAY = 55;
 
 const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
   const pathId = `wave-path-${row}`;
-  const clipId = `wave-clip-${row}`;
   const slot = Math.min(TOTAL_SLOTS - 1, Math.floor(frame / ACT_LEN));
   const localFrame = frame - slot * ACT_LEN;
   const actIndex = slot % NUM_ACTS;
   const prevIndex = (slot - 1 + TOTAL_SLOTS) % TOTAL_SLOTS % NUM_ACTS;
+  const isIntro = slot === 0;
 
   // respiração bem sutil no hold — pra não ficar "congelado" sem perder a
   // leitura de "parado" que a referência pede.
   const breathe = Math.sin(frame * 0.02 + row * 0.4) * 3;
 
-  if (slot === 0) {
-    const revealP = ci(
-      localFrame,
-      [INTRO_TYPE_START, INTRO_TYPE_START + INTRO_TYPE_DUR],
-      [0, 1],
-      Easing.inOut(Easing.cubic)
-    );
-    return (
-      <React.Fragment>
-        <defs>
-          <path id={pathId} d={WAVE_PATH_D} />
-          <clipPath id={clipId}>
-            <rect x={0} y={-160} width={WIDTH * revealP} height={320} />
-          </clipPath>
-        </defs>
-        <g transform={`translate(0, ${breathe})`} clipPath={`url(#${clipId})`}>
-          <text
-            style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
-            fill={ACTS[actIndex].color}
-          >
-            <textPath href={`#${pathId}`} startOffset="50%" textAnchor="middle">
-              {ACTS[actIndex].word}
-            </textPath>
-          </text>
-        </g>
-      </React.Fragment>
-    );
-  }
-
   const isEvenGroup = row % 2 === 0; // linhas 0,2,4,6 — spec chama de "ímpares"
   const sideIn = isEvenGroup ? 18 : 82;
   const sideOut = isEvenGroup ? 82 : 18;
 
-  const t = ci(localFrame, [0, TRANSITION_DUR], [0, 1], Easing.inOut(Easing.cubic));
+  const transitionStart = isIntro ? INTRO_DELAY : 0;
+  const t = ci(localFrame, [transitionStart, transitionStart + TRANSITION_DUR], [0, 1], Easing.inOut(Easing.cubic));
   const incomingOffset = interpolate(t, [0, 1], [sideIn, 50]);
   const outgoingOffset = interpolate(t, [0, 1], [50, sideOut]);
 
@@ -158,14 +129,16 @@ const WaveRow: React.FC<{ row: number; frame: number }> = ({ row, frame }) => {
         <path id={pathId} d={WAVE_PATH_D} />
       </defs>
       <g transform={`translate(0, ${breathe})`}>
-        <text
-          style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
-          fill={ACTS[prevIndex].color}
-        >
-          <textPath href={`#${pathId}`} startOffset={`${outgoingOffset}%`} textAnchor="middle">
-            {ACTS[prevIndex].word}
-          </textPath>
-        </text>
+        {!isIntro && (
+          <text
+            style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
+            fill={ACTS[prevIndex].color}
+          >
+            <textPath href={`#${pathId}`} startOffset={`${outgoingOffset}%`} textAnchor="middle">
+              {ACTS[prevIndex].word}
+            </textPath>
+          </text>
+        )}
         <text
           style={{ fontFamily, fontWeight: 900, fontSize: FONT_SIZE, letterSpacing: LETTER_SPACING }}
           fill={ACTS[actIndex].color}
