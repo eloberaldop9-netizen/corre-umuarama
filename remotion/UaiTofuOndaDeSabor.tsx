@@ -21,7 +21,11 @@ export const FPS = 60;
 export const DURATION = MAIN_DURATION + CLOSING_TEXT_DUR + CLOSING_LOGO_DUR;
 
 // Cores exatas do manual de marca.
-const CREAM = '#FFFDF6';
+// Bege quente de propósito (não branco) — medi o fundo real da
+// referência (Gerber) e ele é nitidamente amarelado, não um branco puro;
+// um fundo muito branco pra pouca informação na tela passa sensação de
+// vazio.
+const CREAM = '#F7EFD8';
 const GOLD = '#FABF2B';
 const GREEN = '#3B4D35';
 const RED = '#CC2419';
