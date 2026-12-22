@@ -1,13 +1,14 @@
 {
-  "name": "nipon-fest-teaser",
+  "name": "remotion-videos",
   "private": true,
   "version": "1.0.0",
-  "description": "ACEU Nipon Fest 2026 — teaser \"Vem Aí\" (Remotion)",
+  "description": "Vídeos Remotion do projeto Corre Umuarama (teaser Nipon Fest + vinheta de logo)",
   "type": "module",
   "scripts": {
     "start": "remotion studio src/index.ts",
     "build": "remotion render src/index.ts NiponFestTeaser out/nipon-fest-teaser.mp4",
     "still": "remotion still src/index.ts NiponFestTeaser out/frame.png",
+    "build:corre-logo": "remotion render src/index.ts CorreLogoIntro out/corre-logo-intro.mp4",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {
